@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
-import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS } from '/shared/constants.js';
+import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
 
 const INTERNAL_H = 270; // render height in pixels; the canvas is stretched with image-rendering: pixelated
 const VIEW_H = 22; // world units visible top to bottom
@@ -150,6 +150,58 @@ function buildOffice(scene) {
     if (emissive) box(dcr.x + 0.02, dcr.y + 0.02, dcr.w - 0.04, dcr.h - 0.04, h * 0.8, base + h * 0.1, emissive, emissive);
   }
 
+  // Tunnel hatches: a grate in the floor and a slatted lid that flips open on enter/exit.
+  const lids = new Map();
+  const lidMat = new THREE.MeshLambertMaterial({ color: '#6b7280' });
+  const slatMat = new THREE.MeshLambertMaterial({ color: '#3a3f4a' });
+  for (const h of MAP.hatches) {
+    box(h.x - 0.75, h.y - 0.75, 1.5, 1.5, 0.03, 0, '#0d0f16');
+    const pivot = new THREE.Group();
+    pivot.position.set(h.x - 0.65, 0.05, h.y);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 1.3), lidMat);
+    lid.position.x = 0.65;
+    lid.castShadow = true;
+    pivot.add(lid);
+    for (const dz of [-0.35, 0, 0.35]) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.12), slatMat);
+      slat.position.set(0.65, 0.04, dz);
+      pivot.add(slat);
+    }
+    scene.add(pivot);
+    lids.set(h.id, pivot);
+  }
+
+  // Floor rings: own task stations (yellow), sabotage fix points (red), the CCTV desk (blue).
+  const ring = (x, y, color) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 20), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.06, y);
+    m.visible = false;
+    scene.add(m);
+    return m;
+  };
+  const taskRings = new Map(MAP.stations.map((st) => [st.id, ring(st.x, st.y, '#ffd34a')]));
+  const fixRings = Object.fromEntries(Object.entries(MAP.panels).map(([k, pt]) => [k, ring(pt.x, pt.y, '#ff3344')]));
+  const cctvRing = ring(MAP.cctvDesk.x, MAP.cctvDesk.y, '#4aa3ff');
+
+  // Wall panels for the sabotage fixes, each with a warning light.
+  const light = (x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: '#330808' }));
+    m.position.set(x, y, z);
+    scene.add(m);
+    return m;
+  };
+  box(160.2, 39.4, 0.3, 1.2, 0.9, 0.6, '#c9b458'); // kitchen breaker
+  box(0.2, 59.4, 0.3, 1.2, 0.9, 0.6, '#8a8f9c'); // server panel A (left wall)
+  box(35.9, 54.2, 1.2, 0.3, 0.9, 0.6, '#8a8f9c'); // server panel B (top wall)
+  const panelLights = { breaker: light(160.45, 1.65, 40), heatA: light(0.45, 1.65, 60), heatB: light(36.5, 1.65, 54.45) };
+
+  // Ceiling cameras watched from the CCTV desk.
+  const camLights = MAP.cameras.map((c) => {
+    box(c.x - 0.3, c.y - 0.2, 0.6, 0.4, 0.35, 2.3, '#22252f');
+    return light(c.x, 2.75, c.y + 0.25);
+  });
+
   for (const [key, geos] of byColor) {
     const [color, emissive] = key.split('|');
     const mat = new THREE.MeshLambertMaterial({ color, emissive: emissive || '#000000', emissiveIntensity: emissive ? 1 : 0 });
@@ -200,10 +252,29 @@ function buildOffice(scene) {
   };
 
   return {
-    animate(now) {
+    animate(now, view) {
       const n = Math.floor(now / 5000);
       if (n !== slide) drawSlide((slide = n));
       blinkers.forEach((b, i) => b.material.color.set(Math.sin(now / 180 + i * 1.7) > 0.2 ? '#33ff88' : '#0b3320'));
+      const playing = view?.phase === 'play';
+      const flaps = new Set(playing ? view.hatchFlaps : []);
+      for (const [id, pivot] of lids) pivot.rotation.z = flaps.has(id) ? 1.1 : 0;
+      const mine = new Set(playing ? (view.you?.tasks ?? []).filter((t) => !t.done).map((t) => t.id) : []);
+      const pulse = 0.55 + Math.sin(now / 200) * 0.35;
+      for (const [id, m] of taskRings) {
+        m.visible = mine.has(id);
+        m.material.opacity = pulse;
+      }
+      const sab = playing ? view.sabotage?.kind : null;
+      const on = Math.sin(now / 150) > 0;
+      for (const [k, m] of Object.entries(fixRings)) {
+        m.visible = (k === 'breaker') === (sab === 'blackout') && !!sab;
+        m.material.opacity = pulse;
+        panelLights[k].material.color.set(m.visible && on ? '#ff2233' : '#330808');
+      }
+      cctvRing.visible = playing;
+      cctvRing.material.opacity = 0.5;
+      for (const l of camLights) l.material.color.set(playing && view.cctvWatched && on ? '#ff2222' : '#330808');
     },
   };
 }
@@ -273,6 +344,15 @@ export function initRenderer(canvas) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  const cctvCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  const aim = (cam, x, y) => {
+    cam.position.set(x + CAM_OFFSET.x, CAM_OFFSET.y, y + CAM_OFFSET.z);
+    cam.lookAt(x, 0, y);
+  };
+  const gradientFor = (radius) => {
+    const rx = radius * pxPerUnit;
+    return `radial-gradient(ellipse ${rx}px ${rx * TILT}px at 50% 50%, transparent 70%, rgba(2,3,10,0.93) 100%)`;
+  };
   const office = buildOffice(scene);
 
   const tags = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'tags' }), document.getElementById('ui'));
@@ -293,8 +373,8 @@ export function initRenderer(canvas) {
     camera.updateProjectionMatrix();
     pxPerUnit = innerHeight / VIEW_H;
     unitsPerPixel = VIEW_H / INTERNAL_H;
-    const rx = VISION_RADIUS * pxPerUnit;
-    dark.dataset.gradient = `radial-gradient(ellipse ${rx}px ${rx * TILT}px at 50% 50%, transparent 70%, rgba(2,3,10,0.93) 100%)`;
+    for (const k of ['left', 'right', 'top', 'bottom']) cctvCam[k] = camera[k];
+    cctvCam.updateProjectionMatrix();
   }
   addEventListener('resize', resize);
   resize();
@@ -372,7 +452,7 @@ export function initRenderer(canvas) {
     frame(now) {
       const dt = Math.min(0.1, (now - lastFrame) / 1000);
       lastFrame = now;
-      office.animate(now);
+      office.animate(now, view);
       if (!view?.you) {
         renderer.render(scene, camera);
         return;
@@ -381,7 +461,7 @@ export function initRenderer(canvas) {
       const meView = view.players.find((p) => p.id === you.id);
       const inRound = meView?.inRound && !you.spectator;
       const moving = view.phase === 'play' || view.phase === 'lobby';
-      if (inRound && local && moving && (localDir.x || localDir.y)) {
+      if (inRound && local && moving && !you.inTunnel && (localDir.x || localDir.y)) {
         if (meView.alive) {
           const n = moveWithWalls(local.x, local.y, localDir.x * PLAYER_SPEED * dt, localDir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
           local = n;
@@ -407,9 +487,11 @@ export function initRenderer(canvas) {
       sun.target.position.set(fx, 0, fz);
 
       // Vision: living in-round players during play see only nearby living players.
+      const radius = VISION_RADIUS * (view.sabotage?.kind === 'blackout' && you.role !== 'saboteur' ? BLACKOUT_VISION : 1);
       const limited = inRound && meView.alive && view.phase === 'play';
-      dark.style.background = limited ? dark.dataset.gradient : 'none';
-      const seen = (x, y) => !limited || Math.hypot(x - focus.x, y - focus.y) <= VISION_RADIUS;
+      dark.style.background = limited && !you.watching ? gradientFor(radius) : 'none';
+      const seen = (x, y) => !limited || Math.hypot(x - focus.x, y - focus.y) <= radius ||
+        (you.watching && MAP.cameras.some((c) => Math.hypot(x - c.x, y - c.y) <= 12));
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included
 
       const live = new Set();
@@ -417,9 +499,9 @@ export function initRenderer(canvas) {
         const c = charFor(p);
         live.add(p.id);
         const pos = p.id === you.id && local && inRound ? local : interpolated(p.id, now) ?? p;
-        const visible = seen(pos.x, pos.y) && (p.alive || !hideGhosts);
+        const visible = !p.inTunnel && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
         c.group.visible = visible;
-        c.tag.style.display = visible ? '' : 'none';
+        c.tag.style.display = visible && !you.watching ? '' : 'none';
         if (!visible) continue;
         const prev = c.group.position;
         const dx = pos.x - prev.x;
@@ -461,7 +543,25 @@ export function initRenderer(canvas) {
         ices.delete(id);
       }
 
-      renderer.render(scene, camera);
+      if (you.watching) {
+        // CCTV: three camera feeds plus your own surroundings bottom-right (GL viewports start bottom-left).
+        const size = renderer.getSize(new THREE.Vector2());
+        const w = Math.floor(size.x / 2);
+        const h = Math.floor(size.y / 2);
+        renderer.setScissorTest(true);
+        const quad = (x, y, cam) => {
+          renderer.setViewport(x, y, w, h);
+          renderer.setScissor(x, y, w, h);
+          renderer.render(scene, cam);
+        };
+        [[0, h], [w, h], [0, 0]].forEach(([x, y], i) => {
+          aim(cctvCam, MAP.cameras[i].x, MAP.cameras[i].y);
+          quad(x, y, cctvCam);
+        });
+        quad(w, 0, camera);
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, size.x, size.y);
+      } else renderer.render(scene, camera);
     },
   };
 }

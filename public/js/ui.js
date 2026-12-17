@@ -1,7 +1,8 @@
 // HTML overlays on top of the 3D view. Rebuilt from the latest view; skipped when nothing changed.
-import { COLORS, MIN_PLAYERS, MAX_PLAYERS, FREEZE_COOLDOWN_MS, DISCUSSION_MS, VOTING_MS, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
+import { COLORS, MIN_PLAYERS, MAX_PLAYERS, VOTING_MS, USE_RANGE, SETTING_CHOICES, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
 import { MAP } from '/shared/map.js';
 import { circleRectOverlap } from '/shared/collision.js';
+import { isMuted } from './sound.js';
 
 const root = document.getElementById('ui');
 let lastHtml = '';
@@ -18,18 +19,33 @@ const ERRORS = {
 };
 
 // Which buttons the local player can use right now (the server checks again).
+// `use` is what E / the Use button does: climb out, report, enter a hatch, open a task, cameras, meeting.
 export function abilities(view) {
   const you = view?.you;
   const me = you && view.players.find((p) => p.id === you.id);
-  const none = { report: false, meeting: false, freeze: false };
-  if (!me || view.phase !== 'play' || you.spectator || !you.alive) return none;
+  const none = { report: false, meeting: false, freeze: false, hatch: false, task: null, cctv: false, use: null };
+  if (!me || view.phase !== 'play' || you.spectator) return none;
   const near = (p, r) => Math.hypot(p.x - me.x, p.y - me.y) <= r;
-  return {
+  const sab = you.role === 'saboteur';
+  const task = you.tasks.find((t) => !t.done && near(t, USE_RANGE)) ?? null;
+  if (!you.alive) return { ...none, task, use: task && { kind: 'task', label: 'Task' } };
+  if (you.inTunnel) return { ...none, use: { kind: 'out', label: 'Climb out' } };
+  const can = {
     report: view.frozenBlocks.some((b) => near(b, REPORT_RANGE)),
-    meeting: you.meetingCallsLeft > 0 && circleRectOverlap(me.x, me.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table),
-    freeze: you.role === 'saboteur' && you.freezeIn === 0 &&
-      view.players.some((p) => p.id !== me.id && p.inRound && p.alive && !view.partners.includes(p.name) && near(p, FREEZE_RANGE)),
+    meeting: you.meetingCallsLeft > 0 && !view.sabotage && circleRectOverlap(me.x, me.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table),
+    freeze: sab && you.freezeIn === 0 &&
+      view.players.some((p) => p.id !== me.id && p.inRound && p.alive && !p.inTunnel && !view.partners.includes(p.name) && near(p, FREEZE_RANGE)),
+    hatch: sab && MAP.hatches.some((h) => near(h, USE_RANGE)),
+    task,
+    cctv: near(MAP.cctvDesk, USE_RANGE),
   };
+  can.use = can.report ? { kind: 'report', label: 'Report' }
+    : can.hatch ? { kind: 'hatch', label: 'Hatch' }
+    : can.task ? { kind: 'task', label: 'Task' }
+    : can.cctv ? { kind: 'cctv', label: 'Cameras' }
+    : can.meeting ? { kind: 'meeting', label: 'Call meeting' }
+    : null;
+  return can;
 }
 
 function joinScreen(state) {
@@ -41,17 +57,34 @@ function joinScreen(state) {
   </form></div>`;
 }
 
-const helpGuide = () => `<div class="panel help">
+const helpGuide = (settings) => `<div class="panel help">
   <h2>How to play</h2>
   <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Saboteur</b> (two with 7+ players), and saboteurs know each other.</p>
-  <p><b class="crew">Crew:</b> stick together and notice who goes where. Find frozen teammates, report them, and vote the saboteur out.</p>
-  <p><b class="sab">Saboteur:</b> act normal. Walk up to someone and press <b>Freeze</b> (Q). It recharges every ${FREEZE_COOLDOWN_MS / 1000} s. Don't get caught.</p>
-  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${DISCUSSION_MS / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
-  <p><b>Ghosts.</b> Frozen players float through walls and watch, but can't vote. Ghosts stay quiet in real life too!</p>
-  <p><b>Winning.</b> Crew wins when every saboteur is ejected. Saboteurs win when they equal the crew left.</p>
+  <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
+  <p><b class="sab">Saboteur:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
+  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = saboteurs win.</p>
+  <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch three cameras. A red light on the cameras blinks while someone is watching.</p>
+  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
+  <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
+  <p><b>Winning.</b> Crew win when the task bar is full or every saboteur is ejected. Saboteurs win when they equal the crew left, or when the servers overheat.</p>
   <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
   <button data-action="help">Got it</button>
 </div>`;
+
+const SETTING_LABELS = {
+  saboteurs: ['Saboteurs', (v) => (v === 'auto' ? 'Auto' : v)],
+  freezeCooldownMs: ['Freeze cooldown', (v) => `${v / 1000}s`],
+  discussionMs: ['Discussion', (v) => `${v / 1000}s`],
+};
+function settingsBlock(view, isHost) {
+  return Object.entries(SETTING_CHOICES).map(([key, choices]) => {
+    const [label, fmt] = SETTING_LABELS[key];
+    const now = view.settings[key];
+    if (!isHost) return `<div class="muted">${label}: <b>${fmt(now)}</b></div>`;
+    return `<div class="setting"><span class="muted">${label}</span>${choices.map((c) =>
+      `<button class="${c === now ? 'chosen' : ''}" data-action="setting" data-arg="${key}|${c}">${fmt(c)}</button>`).join('')}</div>`;
+  }).join('');
+}
 
 function lobby(view, state) {
   const connected = view.players.filter((p) => p.connected);
@@ -71,10 +104,11 @@ function lobby(view, state) {
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
     <div class="muted">Your colour</div>
     <div class="colors">${colors}</div>
+    <div class="settings">${settingsBlock(view, isHost)}</div>
     ${start}
     <div class="muted" style="margin-top:10px">Walk around: WASD / arrows, or drag on the left of the screen.</div>
     <button data-action="help" style="margin-top:10px">${state.help ? 'Hide' : 'How to play'}</button>
-  </div>${state.help ? helpGuide() : ''}`;
+  </div>${state.help ? helpGuide(view.settings) : ''}`;
 }
 
 function reveal(view) {
@@ -84,24 +118,94 @@ function reveal(view) {
     <div class="role ${sab ? 'saboteur' : 'crew'}">${sab ? 'SABOTEUR' : 'CREW'}</div>
     <div class="muted">${sab
       ? (view.partners.length ? `Partner: ${esc(view.partners.join(', '))}` : 'Freeze the crew. Don\'t get caught.')
-      : 'Find the saboteur before the whole shift is frozen.'}</div>
+      : 'Do your tasks and find the saboteur before the whole shift is frozen.'}</div>
   </div></div>`;
 }
 
-function hud(view) {
+const ROOM_NAMES = new Map(MAP.rooms.map((r) => [r.id, r.name]));
+
+function taskBar(view) {
+  const { done, total } = view.taskBar;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return `<div class="panel taskbar"><span>TASKS</span><div class="bar"><div style="width:${pct}%"></div></div><span>${pct}%</span></div>`;
+}
+
+function sabotageAlert(view) {
+  const s = view.sabotage;
+  if (!s) return '';
+  const text = s.kind === 'blackout'
+    ? 'BLACKOUT: fix the breaker in the Kitchen'
+    : 'SERVERS OVERHEATING: two crew stand on both Server Room panels';
+  return `<div class="panel alert"><b>${text}</b><span class="timer">${secs(s.endsIn)}</span>
+    ${s.fix > 0 ? `<div class="bar fix"><div style="width:${Math.round(s.fix * 100)}%"></div></div>` : ''}</div>`;
+}
+
+function taskList(you) {
+  const sab = you.role === 'saboteur';
+  return `<div class="panel tasks"><b>${sab ? 'Fake tasks' : 'Tasks'}</b>${you.tasks.map((t) =>
+    `<div class="${t.done ? 'done' : ''}">${t.done ? '✔' : '•'} ${esc(t.label)} <span class="muted">${esc(ROOM_NAMES.get(t.room) ?? '')}</span></div>`).join('')}</div>`;
+}
+
+function taskScreen(task) {
+  let body;
+  if (task.game === 'cables') {
+    const col = (side, list) => list.map((c, i) => {
+      const done = task.links.includes(c);
+      const sel = side === 'L' && task.sel === i;
+      return `<button class="cable ${sel ? 'chosen' : ''}" style="background:${c}" data-action="cable${side}" data-arg="${i}" ${done ? 'disabled' : ''}>${done ? '✔' : ''}</button>`;
+    }).join('');
+    body = `<div class="muted">Tap a cable on the left, then the same colour on the right.</div>
+      <div class="cables"><div>${col('L', task.left)}</div><div>${col('R', task.right)}</div></div>`;
+  } else if (task.game === 'code') {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0'].map((k) =>
+      `<button data-action="key" data-arg="${k}">${k}</button>`).join('');
+    body = `<div class="muted">Type this code:</div><div class="code">${task.code}</div>
+      <div class="code typed">${task.typed.padEnd(4, '_')}</div><div class="keypad">${keys}</div>`;
+  } else {
+    const pct = task.holdStart ? Math.min(100, Math.round(((performance.now() - task.holdStart) / 3000) * 100)) : 0;
+    body = `<div class="muted">Hold the button until the bar is full. Let go early and it resets.</div>
+      <div class="bar hold"><div style="width:${pct}%"></div></div>
+      <button class="holdbtn" data-action="holdStart">Hold</button>`;
+  }
+  return `<div class="center"><div class="panel minigame">
+    <h2>${esc(task.label)}</h2>${body}
+    <button data-action="closeTask" style="margin-top:12px">Close</button>
+  </div></div>`;
+}
+
+function cctvScreen() {
+  const label = (text, pos) => `<div class="camlabel" style="${pos}">● ${esc(text)}</div>`;
+  return label(MAP.cameras[0].label, 'left:8px;top:8px') + label(MAP.cameras[1].label, 'left:calc(50% + 8px);top:8px')
+    + label(MAP.cameras[2].label, 'left:8px;top:calc(50% + 8px)') + label('You', 'left:calc(50% + 8px);top:calc(50% + 8px)')
+    + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
+}
+
+function hud(view, state) {
   const you = view.you;
-  if (you.spectator) return spectatorBanner();
+  if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
+  if (you.watching) return cctvScreen() + sabotageAlert(view);
+  if (state.task) return taskScreen(state.task);
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
-    ? `<div class="panel badge">GHOST<small>You're frozen. Float through walls and watch.</small></div>`
+    ? `<div class="panel badge">GHOST<small>You're frozen. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
     : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'SABOTEUR' : 'CREW'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
+  const use = can.use;
+  const sabButtons = sab ? `
+      <div class="row">
+        <button class="freeze" data-action="sabotage" data-arg="blackout" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Blackout</button>
+        <button class="freeze" data-action="sabotage" data-arg="overheat" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Overheat</button>
+      </div>
+      ${you.sabotageIn > 0 ? `<div class="muted">Sabotage in ${secs(you.sabotageIn)}</div>` : ''}` : '';
+  const tunnel = you.inTunnel ? `<div class="panel banner tunnelbar">In the tunnel<br>
+      <button data-action="hatchNext">Next hatch <small>Tab</small></button> <button data-action="use">Climb out <small>E</small></button></div>` : '';
   const buttons = you.alive ? `<div class="actions">
+      ${sabButtons}
       ${sab ? `<button class="freeze" data-action="freeze" ${can.freeze ? '' : 'disabled'}>Freeze ${you.freezeIn > 0 ? secs(you.freezeIn) : ''} <small>Q</small></button>` : ''}
       <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
-      <button data-action="meeting" ${can.meeting ? '' : 'disabled'}>Call meeting <small>E</small></button>
-    </div>` : '';
-  return badge + buttons;
+      <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
+    </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
+  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + tunnel + buttons;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;
@@ -170,13 +274,14 @@ export function renderUI(state) {
     switch (view.phase) {
       case 'lobby': html = lobby(view, state); break;
       case 'reveal': html = view.you.spectator ? spectatorBanner() : reveal(view); break;
-      case 'play': html = hud(view); break;
+      case 'play': html = hud(view, state); break;
       case 'discussion':
       case 'voting': html = meetingScreen(view, state); break;
       case 'eject': html = ejectScreen(view, state); break;
       case 'end': html = endScreen(view); break;
       default: html = '';
     }
+    html += `<button class="mute" data-action="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button>`;
     html += '<div class="panel portrait">Rotate your phone for the best view</div>';
   }
   if (html === lastHtml) return;

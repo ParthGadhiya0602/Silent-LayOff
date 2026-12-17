@@ -36,7 +36,7 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .lobby { position: absolute; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; }
 .lobby ul { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 4px; }
 .lobby li { display: flex; gap: 8px; align-items: center; }
-.help { position: absolute; top: 12px; right: 12px; width: min(400px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; line-height: 1.45; }
+.help { position: absolute; top: 52px; right: 12px; width: min(400px, calc(100% - 24px)); max-height: calc(100% - 64px); overflow: auto; line-height: 1.45; }
 .help p { margin: 0 0 10px; }
 .help .crew { color: var(--crew); }
 .help .sab { color: var(--sab); }
@@ -56,6 +56,39 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .actions .report { border-color: #ffd34a; }
 .banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; padding: 8px 14px; white-space: nowrap; }
 .hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); }
+
+/* Tasks, sabotage, tunnels, cameras */
+.leftcol { position: absolute; top: 12px; left: 12px; display: grid; gap: 8px; justify-items: start; max-width: min(300px, 45vw); }
+.leftcol .badge { position: static; }
+.tasks { padding: 8px 12px; font-size: 13px; display: grid; gap: 3px; }
+.tasks .done { color: var(--ok); }
+.taskbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 6px 12px; font-size: 13px; }
+.bar { width: 180px; height: 14px; background: #0008; border: 2px solid var(--line); }
+.bar > div { height: 100%; background: var(--ok); }
+.bar.fix > div { background: #ffd34a; }
+.alert { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); border-color: var(--sab); color: var(--sab); padding: 8px 14px; width: min(520px, calc(100% - 24px)); animation: blink 1s steps(2) infinite; }
+.alert .bar { width: 100%; margin-top: 6px; }
+.tunnelbar { top: auto; bottom: 12px; }
+.actions .row { gap: 8px; }
+.actions .row button { min-width: 0; }
+.minigame { width: min(420px, 100%); text-align: center; }
+.cables { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin: 14px 0; }
+.cables > div { display: grid; gap: 10px; }
+.cable { height: 38px; }
+.cable.chosen { outline: 3px solid #fff; }
+.code { font-size: 34px; letter-spacing: 10px; margin: 8px 0; }
+.code.typed { color: var(--ok); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bar.hold { width: 100%; height: 20px; margin: 14px 0; }
+.holdbtn { width: 100%; padding: 22px; font-size: 20px; }
+.camlabel { position: absolute; color: #fff; background: #000a; padding: 3px 8px; font-size: 13px; }
+.camlabel::first-letter { color: var(--sab); }
+.mute { position: absolute; top: 12px; right: 12px; padding: 6px 10px; font-size: 12px; }
+.settings { display: grid; gap: 6px; margin: 0 0 12px; }
+.setting { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.setting .muted { min-width: 120px; font-size: 12px; }
+.setting button { padding: 4px 8px; font-size: 12px; }
+.setting button.chosen { border-color: #fff; background: #3a4490; }
 
 /* Full-screen moments */
 .reveal { text-align: center; background: #05060fcc; padding: 28px 36px; border: 3px solid var(--line); }

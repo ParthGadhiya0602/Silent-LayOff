@@ -2,6 +2,8 @@
 import { initRenderer } from './render.js';
 import { initInput } from './input.js';
 import { renderUI, abilities } from './ui.js';
+import { sfx, toggleMute } from './sound.js';
+import { USE_RANGE } from '/shared/constants.js';
 
 const socket = io({ transports: ['websocket'] });
 const state = {
@@ -13,6 +15,7 @@ const state = {
   myVote: null,
   meetingKey: 0,
   help: false, // How to play guide, opened from the lobby button
+  task: null, // the open mini-game
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -43,8 +46,30 @@ socket.on('disconnect', () => {
   state.view = null;
   renderUI(state);
 });
+const me = (view) => view?.you && view.players.find((p) => p.id === view.you.id);
+
+// Sound cues from what changed between two snapshots.
+function playCues(prev, view) {
+  if (!prev || !view.you) return;
+  if (view.phase === 'discussion' && prev.phase === 'play') sfx.alarm();
+  if (view.phase === 'eject' && prev.phase !== 'eject') sfx.eject();
+  if (view.phase === 'end' && prev.phase !== 'end') {
+    const mine = view.you.role === 'saboteur' ? 'saboteurs' : 'crew';
+    (view.you.spectator || view.winner === mine ? sfx.win : sfx.lose)();
+  }
+  if (view.phase !== 'play') return;
+  if (view.sabotage && !prev.sabotage) sfx.sabotage();
+  if (view.frozenBlocks.length > prev.frozenBlocks.length && (view.you.role === 'saboteur' || !view.you.alive)) sfx.freeze();
+  if (view.you.tasks.filter((t) => t.done).length > (prev.you?.tasks ?? []).filter((t) => t.done).length) sfx.task();
+  if (!!view.you.inTunnel !== !!prev.you?.inTunnel || (view.you.inTunnel && view.you.inTunnel !== prev.you.inTunnel)) sfx.hatch();
+}
+
 socket.on('state', (view) => {
   const prev = state.view;
+  playCues(prev, view);
+  // Moving away from the station (or the round moving on) closes the mini-game without credit.
+  const p = me(view);
+  if (state.task && (view.phase !== 'play' || !p || Math.hypot(p.x - state.task.x, p.y - state.task.y) > USE_RANGE + 0.5)) state.task = null;
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
     state.myVote = null;
@@ -55,6 +80,27 @@ socket.on('state', (view) => {
 });
 
 const send = (event, msg) => socket.emit(event, msg);
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const CABLES = ['#e6194b', '#ffe119', '#4363d8', '#3cb44b'];
+
+function openTask(t) {
+  state.task = { ...t, sel: null, links: [], left: shuffle(CABLES), right: shuffle(CABLES),
+    code: String(Math.floor(1000 + Math.random() * 9000)), typed: '', holdStart: null };
+  renderUI(state);
+}
+function finishTask() {
+  send('task', { station: state.task.id });
+  state.task = null;
+  renderUI(state);
+}
+
 const actions = {
   color: (c) => send('color', { color: c }),
   start: () => send('start'),
@@ -68,8 +114,64 @@ const actions = {
   vote: (target) => {
     state.myVote = target;
     send('vote', { target });
+    sfx.vote();
+  },
+  use: () => {
+    const view = state.view;
+    if (!view) return;
+    if (view.you?.watching) return actions.cctvOff();
+    const can = abilities(view);
+    const kind = can.use?.kind;
+    if (kind === 'out' || kind === 'hatch') send('hatch');
+    else if (kind === 'report') actions.report();
+    else if (kind === 'task') openTask(can.task);
+    else if (kind === 'cctv') send('cctv', { on: true });
+    else if (kind === 'meeting') actions.meeting();
+  },
+  hatchNext: () => send('hatchNext'),
+  sabotage: (kind) => send('sabotage', { kind }),
+  cctvOff: () => send('cctv', { on: false }),
+  setting: (arg) => {
+    const [key, raw] = arg.split('|');
+    send('settings', { key, value: raw === 'auto' ? raw : Number(raw) });
+  },
+  mute: () => {
+    toggleMute();
+    renderUI(state);
+  },
+  closeTask: () => {
+    state.task = null;
+    renderUI(state);
+  },
+  cableL: (i) => {
+    state.task.sel = Number(i);
+    renderUI(state);
+  },
+  cableR: (j) => {
+    const t = state.task;
+    if (t.sel !== null && t.left[t.sel] === t.right[Number(j)]) t.links.push(t.left[t.sel]);
+    t.sel = null;
+    if (t.links.length === CABLES.length) return finishTask();
+    renderUI(state);
+  },
+  key: (k) => {
+    const t = state.task;
+    t.typed = k === 'C' ? '' : t.typed + k;
+    if (t.typed === t.code) return finishTask();
+    if (t.typed.length >= 4) t.typed = ''; // wrong code: start again
+    renderUI(state);
+  },
+  holdStart: () => {
+    state.task.holdStart = performance.now();
   },
 };
+// Letting go of the hold button anywhere resets the hold mini-game.
+addEventListener('pointerup', () => {
+  if (state.task?.holdStart) {
+    state.task.holdStart = null;
+    renderUI(state);
+  }
+});
 
 // Delegated so buttons keep working while the overlay is rebuilt each tick.
 const ui = document.getElementById('ui');
@@ -88,18 +190,15 @@ ui.addEventListener('submit', (e) => {
 
 initInput({
   onDir: (dir) => {
+    walking = !!(dir.x || dir.y);
     renderer.setLocalDir(dir);
     send('input', dir);
   },
   onAction: (name) => {
     const view = state.view;
-    if (name === 'next') return renderer.cycleSpectateTarget();
-    if (!view) return;
-    if (name === 'use') {
-      const can = abilities(view);
-      if (can.report) actions.report();
-      else if (can.meeting) actions.meeting();
-    } else actions[name]?.();
+    if (name === 'next') return view?.you?.inTunnel ? actions.hatchNext() : renderer.cycleSpectateTarget();
+    if (!view || state.task) return;
+    actions[name]?.();
   },
 });
 
@@ -112,8 +211,19 @@ addEventListener('touchend', (e) => {
 });
 
 renderUI(state);
+let lastStep = 0;
+let walking = false;
 function frame(now) {
   renderer.frame(now);
+  if (state.task?.holdStart) {
+    if (now - state.task.holdStart >= 3000) finishTask();
+    else renderUI(state);
+  }
+  const v = state.view;
+  if (walking && (v?.phase === 'play' || v?.phase === 'lobby') && me(v)?.alive && !v.you.inTunnel && now - lastStep > 320) {
+    lastStep = now;
+    sfx.step();
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
