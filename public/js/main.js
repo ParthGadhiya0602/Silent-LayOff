@@ -129,6 +129,7 @@ const actions = {
     else if (kind === 'meeting') actions.meeting();
   },
   hatchNext: () => send('hatchNext'),
+  ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
   cctvOff: () => send('cctv', { on: false }),
   setting: (arg) => {

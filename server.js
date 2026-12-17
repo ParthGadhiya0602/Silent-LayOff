@@ -8,7 +8,7 @@ import { Server } from 'socket.io';
 import { PORT, TICK_HZ } from './shared/constants.js';
 import { createGame, addPlayer, removeSocket, setColor, setSettings } from './game/state.js';
 import { startRound, setInput, tick, tryFreeze } from './game/round.js';
-import { tryReport, tryCallMeeting, castVote } from './game/meeting.js';
+import { tryReport, tryCallMeeting, castVote, readyToVote } from './game/meeting.js';
 import { viewFor } from './game/view.js';
 import { completeTask } from './game/tasks.js';
 import { trySabotage } from './game/sabotage.js';
@@ -78,6 +78,7 @@ export function startServer(port = PORT) {
     act('report', (id, _msg, now) => tryReport(game, id, now));
     act('meeting', (id, _msg, now) => tryCallMeeting(game, id, now));
     act('vote', (id, msg, now) => castVote(game, id, msg?.target, now));
+    act('ready', (id, _msg, now) => readyToVote(game, id, now));
     act('settings', (id, msg) => setSettings(game, id, msg));
     act('task', (id, msg, now) => completeTask(game, id, msg?.station, now));
     act('sabotage', (id, msg, now) => trySabotage(game, id, msg?.kind, now));

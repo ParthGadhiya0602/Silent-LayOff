@@ -236,7 +236,12 @@ function meetingScreen(view, state) {
       ${p.id === 'skip' ? '' : swatch(p.color)} ${esc(p.name)}
       ${m.votedIds.includes(p.id) ? '<span class="tick">✔ voted</span>' : ''}
     </button>`).join('');
-  const note = !voting ? 'Talk it out! Voting opens soon.'
+  const voters = view.players.filter((p) => p.inRound && p.alive && p.connected);
+  const isReady = m.readyIds.includes(you.id);
+  const skip = !voting && !you.spectator && you.alive
+    ? `<button class="skiptalk" data-action="ready" ${isReady ? 'disabled' : ''}>${isReady ? 'Waiting for the others' : 'Skip to voting'} (${voters.filter((p) => m.readyIds.includes(p.id)).length}/${voters.length})</button>`
+    : '';
+  const note = !voting ? 'Talk it out! Voting opens when the timer ends or everyone presses Skip to voting.'
     : you.spectator ? 'Spectators watch the vote.'
     : !you.alive ? "Ghosts can't vote."
     : m.votedIds.includes(you.id) ? 'Vote cast. Waiting for the others…'
@@ -246,6 +251,7 @@ function meetingScreen(view, state) {
     <h2 style="text-align:center">${head}</h2>
     <div><b>${voting ? 'Voting' : 'Discussion'}</b><span class="timer">${secs(view.endsIn)}</span></div>
     <div class="muted">${note}</div>
+    ${skip}
     <div class="votes">${grid}</div>
   </div></div>`;
 }

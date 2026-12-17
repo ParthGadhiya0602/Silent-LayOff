@@ -48,6 +48,7 @@ export function viewFor(game, playerId, now) {
       callerName: name(game, m.callerId),
       foundName: m.foundId ? name(game, m.foundId) : null,
       votedIds: [...m.votes.keys()],
+      readyIds: [...m.ready],
       votes: votesVisible ? [...m.votes.entries()] : null,
     } : null,
     ejected: game.ejected ? { name: game.ejected.playerId ? name(game, game.ejected.playerId) : null, wasSaboteur: game.ejected.wasSaboteur } : null,
