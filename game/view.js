@@ -30,6 +30,7 @@ export function viewFor(game, playerId, now) {
       meetingCallsLeft: me.meetingCallsLeft,
       tasks: me.tasks.map((t) => ({ ...STATIONS.get(t.id), done: t.done })),
       inTunnel: me.inTunnel,
+      stunnedIn: Math.max(0, (me.stunnedUntil ?? 0) - now),
       watching: me.watching,
     } : null,
     partners: isSab ? all.filter((p) => p !== me && p.role === 'saboteur').map((p) => p.name) : [],

@@ -3,7 +3,7 @@ import { MAP, SOLIDS } from '../shared/map.js';
 import { moveWithWalls } from '../shared/collision.js';
 import {
   PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, FREEZE_RANGE,
-  REVEAL_MS, END_MS, MIN_PLAYERS, SABOTAGE_COOLDOWN_MS,
+  REVEAL_MS, END_MS, MIN_PLAYERS, SABOTAGE_COOLDOWN_MS, FREEZE_STUN_MS,
 } from '../shared/constants.js';
 import { reassignHost } from './state.js';
 import { meetingTick } from './meeting.js';
@@ -57,7 +57,7 @@ export function tick(game, now, dtMs) {
   if (game.phase === 'lobby' || game.phase === 'play') {
     const dt = dtMs / 1000;
     for (const p of all(game)) {
-      if (!p.inRound || !p.connected || p.inTunnel || (p.dir.x === 0 && p.dir.y === 0)) continue;
+      if (!p.inRound || !p.connected || p.inTunnel || now < (p.stunnedUntil ?? 0) || (p.dir.x === 0 && p.dir.y === 0)) continue;
       if (p.alive) {
         const n = moveWithWalls(p.x, p.y, p.dir.x * PLAYER_SPEED * dt, p.dir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
         p.x = n.x;
@@ -94,6 +94,7 @@ export function tryFreeze(game, playerId, now) {
   }
   if (!target) return false;
   target.alive = false; // dir kept: the victim's held key carries on as their ghost
+  target.stunnedUntil = now + FREEZE_STUN_MS; // the victim stays put while the freeze screen plays
   game.frozenBlocks.push({ playerId: target.id, x: target.x, y: target.y });
   target.watching = false;
   s.freezeReadyAt = now + game.settings.freezeCooldownMs;

@@ -199,7 +199,9 @@ function buildOffice(scene) {
   // Ceiling cameras watched from the CCTV desk.
   const camLights = MAP.cameras.map((c) => {
     box(c.x - 0.3, c.y - 0.2, 0.6, 0.4, 0.35, 2.3, '#22252f');
-    return light(c.x, 2.75, c.y + 0.25);
+    const l = light(c.x, 2.8, c.y + 0.25);
+    l.scale.setScalar(2.2); // big enough to spot from across the room when it blinks
+    return l;
   });
 
   for (const [key, geos] of byColor) {
@@ -315,15 +317,32 @@ function makeCharacter(color) {
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.03;
   group.add(blob);
-  return { group, mats: [...mats.values()], limbs, blob };
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 6, 16), new THREE.MeshBasicMaterial({ color: '#fff3a0' }));
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = 1.98;
+  halo.visible = false;
+  group.add(halo);
+  return { group, mats: [...mats.values()], limbs, blob, halo };
 }
 
 function makeIceBlock(color) {
   const { group } = makeCharacter(color);
-  const ice = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2, 1.1), new THREE.MeshLambertMaterial({ color: '#bfeaff', transparent: true, opacity: 0.55 }));
-  ice.position.y = 1;
+  const ice = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 2.2, 1.3),
+    new THREE.MeshLambertMaterial({ color: '#8fe9ff', emissive: '#2bb6e6', emissiveIntensity: 0.7, transparent: true, opacity: 0.7 }),
+  );
+  ice.position.y = 1.1;
   group.add(ice);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 1.4), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  cap.position.y = 2.25;
+  group.add(cap);
   group.traverse((m) => (m.castShadow = m !== ice));
+  // A pulsing glow on the floor so a frozen teammate stands out even in the dark.
+  const glow = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.8, 24), new THREE.MeshBasicMaterial({ color: '#5fd8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.05;
+  glow.name = 'glow';
+  group.add(glow);
   return group;
 }
 
@@ -461,7 +480,7 @@ export function initRenderer(canvas) {
       const meView = view.players.find((p) => p.id === you.id);
       const inRound = meView?.inRound && !you.spectator;
       const moving = view.phase === 'play' || view.phase === 'lobby';
-      if (inRound && local && moving && !you.inTunnel && (localDir.x || localDir.y)) {
+      if (inRound && local && moving && !you.inTunnel && !you.stunnedIn && (localDir.x || localDir.y)) {
         if (meView.alive) {
           const n = moveWithWalls(local.x, local.y, localDir.x * PLAYER_SPEED * dt, localDir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
           local = n;
@@ -512,9 +531,10 @@ export function initRenderer(canvas) {
         const swing = walking ? Math.sin(now / 90) * 0.7 : 0;
         c.limbs.forEach((l, i) => (l.rotation.x = swing * (i === 0 || i === 3 ? 1 : -1)));
         c.blob.visible = p.alive;
+        c.halo.visible = !p.alive;
         const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
-        for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.35;
+        for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.45;
         const sp = new THREE.Vector3(pos.x, 2.2, pos.y).project(camera);
         c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
         c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;
@@ -536,7 +556,9 @@ export function initRenderer(canvas) {
           scene.add(g);
           ices.set(b.playerId, g);
         }
-        ices.get(b.playerId).visible = seen(b.x, b.y);
+        const g = ices.get(b.playerId);
+        g.visible = seen(b.x, b.y);
+        g.getObjectByName('glow').material.opacity = 0.45 + Math.sin(now / 180) * 0.35;
       }
       for (const [id, g] of ices) {
         if (blockIds.has(id)) continue;

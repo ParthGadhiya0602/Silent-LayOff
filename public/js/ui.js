@@ -180,11 +180,22 @@ function cctvScreen() {
     + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
 }
 
+// Everyone in the round sees when the cameras are on, like the blinking camera lights.
+const camWarning = (view) => (view.cctvWatched && !view.you.watching ? '<div class="panel camwarn">● CAMERAS ON<small>Someone is watching</small></div>' : '');
+
+function frozenScreen(you) {
+  return `<div class="frozen"><div class="center"><div>
+    <div class="role">YOU WERE FROZEN</div>
+    <div class="muted">You're a ghost now. Float through walls${you.role === 'saboteur' ? '' : ' and finish your tasks to help the crew'}.<br>Ghosts can't report or vote, and stay quiet in the room!</div>
+  </div></div></div>`;
+}
+
 function hud(view, state) {
   const you = view.you;
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
   if (you.watching) return cctvScreen() + sabotageAlert(view);
-  if (state.task) return taskScreen(state.task) + sabotageAlert(view);
+  if (state.task) return taskScreen(state.task) + sabotageAlert(view) + camWarning(view);
+  if (you.stunnedIn > 0) return frozenScreen(you);
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
@@ -205,7 +216,7 @@ function hud(view, state) {
       <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
       <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
     </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
-  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + tunnel + buttons;
+  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;

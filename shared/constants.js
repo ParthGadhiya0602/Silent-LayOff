@@ -22,6 +22,7 @@ export const OVERHEAT_MS = 30000;
 export const FIX_HOLD_MS = 2000;
 export const BLACKOUT_VISION = 1 / 3; // crew vision radius multiplier during a blackout
 export const HATCH_FLAP_MS = 1000;
+export const FREEZE_STUN_MS = 2500; // the freeze screen; the new ghost can't move until it ends
 export const SETTING_CHOICES = {
   saboteurs: ['auto', 1, 2],
   freezeCooldownMs: [15000, 25000, 35000],
