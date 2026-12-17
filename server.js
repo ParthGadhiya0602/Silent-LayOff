@@ -37,6 +37,7 @@ export function resolveStatic(urlPath) {
 
 export function startServer(port = PORT) {
   const game = createGame();
+  const lan = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
   const server = http.createServer(async (req, res) => {
     const file = resolveStatic(req.url);
     const type = file && TYPES[path.extname(file)];
@@ -76,11 +77,14 @@ export function startServer(port = PORT) {
     tick(game, now, now - last);
     last = now;
     for (const p of game.players.values()) {
-      if (p.connected) io.to(p.socketId).emit('state', viewFor(game, p.id, now));
+      if (p.connected) io.to(p.socketId).emit('state', { ...viewFor(game, p.id, now), joinUrl });
     }
   }, 1000 / TICK_HZ);
 
-  return new Promise((resolve) => {
+  let joinUrl = null;
+  server.on('listening', () => { joinUrl = lan ? `${lan.address}:${server.address().port}` : null; });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
     server.listen(port, () => {
       resolve({
         port: server.address().port,
@@ -91,7 +95,12 @@ export function startServer(port = PORT) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { port } = await startServer();
+  const wanted = Number(process.env.PORT) || PORT;
+  const { port } = await startServer(wanted).catch((e) => {
+    if (e.code !== 'EADDRINUSE') throw e;
+    console.error(`Port ${wanted} is already in use. Run with another port, e.g.  PORT=3100 npm start`);
+    process.exit(1);
+  });
   const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
   console.log('Night Shift is running. Teammates on the same wifi can open:');
   for (const a of ips) console.log(`  http://${a.address}:${port}`);
