@@ -8,7 +8,7 @@ import { CAM_OFFSET as CAM, TILT, FEED_AREA, feedCenter, feedRects } from './cct
 import { visibleOutline, canSee } from './vision.js';
 
 const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
-const VIEW_H = 22; // world units visible top to bottom
+const VIEW_H = 15; // world units visible top to bottom: close in, so players are big on screen
 const CAM_OFFSET = new THREE.Vector3(CAM.x, CAM.y, CAM.z);
 const WALL_H = 1.6;
 const INTERP_MS = 100;
@@ -372,12 +372,12 @@ export function initRenderer(canvas) {
     dctx.setTransform(1, 0, 0, 1, 0, 0);
     dctx.globalCompositeOperation = 'source-over';
     dctx.clearRect(0, 0, dark.width, dark.height);
-    dctx.fillStyle = 'rgba(2,3,10,0.93)';
+    dctx.fillStyle = 'rgba(8,10,22,0.8)'; // dim, not black: you still see the layout, never the people
     dctx.fillRect(0, 0, dark.width, dark.height);
     // Draw in floor units: the camera looks at (fx, fz), and floor depth shrinks by TILT on screen.
     const k = dark.width / innerWidth;
     dctx.setTransform(pxPerUnit * k, 0, 0, pxPerUnit * TILT * k, (innerWidth / 2 - fx * pxPerUnit) * k, (innerHeight / 2 - fz * pxPerUnit * TILT) * k);
-    const pts = visibleOutline(fx, fz, radius, WALL_H);
+    const pts = visibleOutline(fx, fz, radius, (WALL_H * CAM.z) / CAM.y); // floor hidden behind a wall's front face
     dctx.beginPath();
     dctx.moveTo(pts[0], pts[1]);
     for (let i = 2; i < pts.length; i += 2) dctx.lineTo(pts[i], pts[i + 1]);
@@ -392,6 +392,34 @@ export function initRenderer(canvas) {
 
   // Room names as HTML labels, so furniture never hides them and they stay readable at any size.
   // Their layer sits above the darkness: room names are map info, not secrets, so they stay readable outside your vision.
+  // Edge arrows pointing to your unfinished tasks (yellow) and sabotage fix points (red) that are off screen.
+  const arrowLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'arrows' }), document.getElementById('ui'));
+  Object.assign(arrowLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+  const arrowEls = [];
+  function drawArrows(targets) {
+    // Arrows ride an oval around the middle of the screen, which keeps them out of the HUD in the corners.
+    const cx = innerWidth / 2;
+    const cy = innerHeight / 2;
+    const rx = cx - 170;
+    const ry = cy - 90;
+    let n = 0;
+    for (const t of targets) {
+      const sp = new THREE.Vector3(t.x, 0, t.y).project(camera);
+      const dx = ((sp.x + 1) / 2) * innerWidth - cx;
+      const dy = ((1 - sp.y) / 2) * innerHeight - cy;
+      const e = Math.hypot(dx / rx, dy / ry);
+      if (e <= 1) continue; // inside the oval: its floor ring is on screen
+      const k = 1 / e;
+      const el = arrowEls[n] ?? arrowLayer.appendChild(Object.assign(document.createElement('div'), { className: 'edgearrow' }));
+      arrowEls[n++] = el;
+      el.className = `edgearrow ${t.kind}`;
+      el.style.display = '';
+      el.style.left = `${cx + dx * k}px`;
+      el.style.top = `${cy + dy * k}px`;
+      el.style.transform = `translate(-50%, -50%) rotate(${Math.atan2(dy, dx)}rad)`;
+    }
+    for (let i = n; i < arrowEls.length; i++) arrowEls[i].style.display = 'none';
+  }
   const roomLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'roomtags' }), document.getElementById('ui'));
   Object.assign(roomLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
   const roomTags = MAP.rooms.filter((r) => r.id !== 'entrance').map((r) => {
@@ -546,6 +574,11 @@ export function initRenderer(canvas) {
       drawDark(limited && !you.watching, fx, fz, radius);
       const seen = (x, y) => !limited || you.watching || canSee(focus.x, focus.y, x, y, radius);
       if (!you.watching) zoomFeed = null;
+      const fixes = !view.sabotage ? [] : view.sabotage.kind === 'blackout' ? [MAP.panels.breaker] : [MAP.panels.heatA, MAP.panels.heatB];
+      drawArrows(inRound && view.phase === 'play' && !you.watching ? [
+        ...you.tasks.filter((t) => !t.done).map((t) => ({ x: t.x, y: t.y, kind: 'task' })),
+        ...fixes.map((p) => ({ x: p.x, y: p.y, kind: 'fix' })),
+      ] : []);
       const cctv = you.watching ? feeds() : null;
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included
       // Screen position (CSS px) of a world point: in the main view, or in whichever CCTV feed shows it.

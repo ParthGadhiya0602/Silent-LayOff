@@ -27,8 +27,8 @@ function rayHit(ox, oy, dx, dy, max, segs) {
 
 // The floor area visible from (ox, oy) within radius r, as a flat [x0, y0, x1, y1, …] outline.
 // Rays run a little past the wall they hit so the wall itself stays lit; walls further north
-// (up the screen) get more, because their front face covers that much floor behind them anyway.
-export function visibleOutline(ox, oy, r, wallH, rays = 540) {
+// (up the screen) get more, because their front face covers faceDepth of floor behind them anyway.
+export function visibleOutline(ox, oy, r, faceDepth, rays = 540) {
   const segs = near(ox, oy, r);
   const out = new Float32Array(rays * 2);
   for (let i = 0; i < rays; i++) {
@@ -36,7 +36,7 @@ export function visibleOutline(ox, oy, r, wallH, rays = 540) {
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     const hit = rayHit(ox, oy, dx, dy, r, segs);
-    const d = hit < r ? Math.min(r, hit + 0.5 + (dy < 0 ? -dy * 0.7 * wallH : 0)) : r;
+    const d = hit < r ? Math.min(r, hit + 0.5 + (dy < 0 ? -dy * faceDepth : 0)) : r;
     out[i * 2] = ox + dx * d;
     out[i * 2 + 1] = oy + dy * d;
   }
