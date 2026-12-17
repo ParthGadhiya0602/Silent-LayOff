@@ -184,7 +184,7 @@ function hud(view, state) {
   const you = view.you;
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
   if (you.watching) return cctvScreen() + sabotageAlert(view);
-  if (state.task) return taskScreen(state.task);
+  if (state.task) return taskScreen(state.task) + sabotageAlert(view);
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive

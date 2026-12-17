@@ -165,13 +165,15 @@ const actions = {
     state.task.holdStart = performance.now();
   },
 };
-// Letting go of the hold button anywhere resets the hold mini-game.
-addEventListener('pointerup', () => {
+// Letting go of the hold button anywhere (or the browser cancelling the touch) resets the hold mini-game.
+const releaseHold = () => {
   if (state.task?.holdStart) {
     state.task.holdStart = null;
     renderUI(state);
   }
-});
+};
+addEventListener('pointerup', releaseHold);
+addEventListener('pointercancel', releaseHold);
 
 // Delegated so buttons keep working while the overlay is rebuilt each tick.
 const ui = document.getElementById('ui');

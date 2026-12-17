@@ -499,7 +499,8 @@ export function initRenderer(canvas) {
         const c = charFor(p);
         live.add(p.id);
         const pos = p.id === you.id && local && inRound ? local : interpolated(p.id, now) ?? p;
-        const visible = !p.inTunnel && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
+        const partnerInTunnel = p.inTunnel && you.role === 'saboteur' && p.id !== you.id;
+        const visible = (!p.inTunnel || partnerInTunnel) && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
         c.group.visible = visible;
         c.tag.style.display = visible && !you.watching ? '' : 'none';
         if (!visible) continue;
@@ -513,7 +514,7 @@ export function initRenderer(canvas) {
         c.blob.visible = p.alive;
         const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
-        for (const m of c.mats) m.opacity = p.alive ? (p.connected ? 1 : 0.6) : 0.35;
+        for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.35;
         const sp = new THREE.Vector3(pos.x, 2.2, pos.y).project(camera);
         c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
         c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;

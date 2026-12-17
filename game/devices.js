@@ -3,7 +3,11 @@ import { MAP } from '../shared/map.js';
 import { USE_RANGE, HATCH_FLAP_MS } from '../shared/constants.js';
 
 const near = (p, pt) => Math.hypot(p.x - pt.x, p.y - pt.y) <= USE_RANGE;
-const flap = (game, hatchId, now) => game.hatchFlaps.push({ hatchId, until: now + HATCH_FLAP_MS });
+// One entry per hatch, so spamming enter/exit can't grow every player's snapshot.
+const flap = (game, hatchId, now) => {
+  game.hatchFlaps = game.hatchFlaps.filter((f) => f.hatchId !== hatchId);
+  game.hatchFlaps.push({ hatchId, until: now + HATCH_FLAP_MS });
+};
 
 // Enter the hatch you stand on, or climb out of the one you're under.
 export function useHatch(game, playerId, now) {

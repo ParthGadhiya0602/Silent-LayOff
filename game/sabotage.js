@@ -6,7 +6,7 @@ const DURATION = { blackout: BLACKOUT_MS, overheat: OVERHEAT_MS };
 
 export function trySabotage(game, playerId, kind, now) {
   const p = game.players.get(playerId);
-  if (game.phase !== 'play' || !p || !p.inRound || p.role !== 'saboteur' || !DURATION[kind]) return false;
+  if (game.phase !== 'play' || !p || !p.inRound || p.role !== 'saboteur' || !Object.hasOwn(DURATION, kind)) return false;
   if (game.sabotage || now < game.sabotageReadyAt) return false;
   game.sabotage = { kind, endsAt: now + DURATION[kind], holdMs: 0 };
   return true;

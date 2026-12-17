@@ -64,7 +64,12 @@ export function startServer(port = PORT) {
     });
     const act = (event, fn) => socket.on(event, (msg) => {
       const id = playerOf(socket);
-      if (id) fn(id, msg, Date.now());
+      if (!id) return;
+      try {
+        fn(id, msg, Date.now());
+      } catch (e) {
+        console.error(`Ignored bad '${event}' message:`, e.message); // one bad client must not stop the game
+      }
     });
     act('color', (id, msg) => setColor(game, id, msg?.color));
     act('start', (id, _msg, now) => startRound(game, id, now));

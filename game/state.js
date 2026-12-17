@@ -71,7 +71,7 @@ export function setColor(game, playerId, color) {
 }
 
 export function setSettings(game, playerId, msg) {
-  const choices = SETTING_CHOICES[msg?.key];
+  const choices = Object.hasOwn(SETTING_CHOICES, msg?.key) ? SETTING_CHOICES[msg.key] : null;
   if (game.phase !== 'lobby' || game.hostId !== playerId || !choices?.includes(msg.value)) return false;
   game.settings[msg.key] = msg.value;
   return true;
