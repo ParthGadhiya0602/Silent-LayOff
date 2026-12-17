@@ -11,9 +11,9 @@ const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= 
 const blocked = (x, y) => SOLIDS.some((s) => circleRectOverlap(x, y, PLAYER_RADIUS, s));
 const room = (id) => MAP.rooms.find((r) => r.id === id);
 
-test('size 182.5 × 68 and all 15 room ids present', () => {
-  assert.equal(MAP.width, 182.5);
-  assert.equal(MAP.height, 68);
+test('size 127.75 × 47.6 (first draft at 70%) and all 15 room ids present', () => {
+  assert.equal(MAP.width, 127.75);
+  assert.equal(MAP.height, 47.6);
   assert.deepEqual(MAP.rooms.map((r) => r.id).sort(), [...ROOM_IDS].sort());
 });
 

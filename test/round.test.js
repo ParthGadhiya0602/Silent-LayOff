@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startRound, setInput, tick, tryFreeze, checkWin } from '../game/round.js';
 import { addPlayer, removeSocket } from '../game/state.js';
 import { lobbyWith, startedGame, saboteurs, crew } from './helpers.js';
+import { PLAYER_SPEED, GHOST_SPEED } from '../shared/constants.js';
 
 test('needs host and 4 players', () => {
   assert.equal(startRound(lobbyWith(3), 'p1', 0), false);
@@ -40,18 +41,18 @@ test('reveal lasts 3 s then play', () => {
 
 test('movement speed in open floor', () => {
   const g = startedGame(4); const p = g.players.get('p1');
-  p.x = 80; p.y = 27; setInput(g, 'p1', { x: 1, y: 0 });
+  p.x = 56; p.y = 18.9; setInput(g, 'p1', { x: 1, y: 0 }); // walking area
   tick(g, 1000, 1000);
-  assert.ok(Math.abs(p.x - 88) < 1e-9, `x=${p.x}`);
+  assert.ok(Math.abs(p.x - (56 + PLAYER_SPEED)) < 1e-9, `x=${p.x}`);
 });
 
 test('wall stops a living player, ghost walks through', () => {
   const g = startedGame(4); const [a, b] = [g.players.get('p1'), g.players.get('p2')];
-  a.x = 52; a.y = 10; b.x = 52; b.y = 10; b.alive = false;
+  a.x = 36.4; a.y = 7; b.x = 36.4; b.y = 7; b.alive = false; // chill area, Suites wall at x 37.8
   setInput(g, 'p1', { x: 1, y: 0 }); setInput(g, 'p2', { x: 1, y: 0 });
   tick(g, 1000, 1000);
-  assert.ok(a.x < 54 - 0.2 - 0.6 + 1e-6 && a.x > 53, `living x=${a.x}`);
-  assert.ok(Math.abs(b.x - 61) < 1e-9, `ghost x=${b.x}`);
+  assert.ok(a.x < 37.8 - 0.2 - 0.6 + 1e-6 && a.x > 36.9, `living x=${a.x}`);
+  assert.ok(Math.abs(b.x - (36.4 + GHOST_SPEED)) < 1e-9, `ghost x=${b.x}`);
 });
 
 test('no movement during reveal; spectators and disconnected players do not move', () => {

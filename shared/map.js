@@ -1,11 +1,17 @@
 // The team's real office floor, from the user's sketch and room-by-room descriptions.
 // World units; (0, 0) is the top-left corner. See docs/superpowers/specs/2026-12-17-night-shift-design.md.
 
+// The plan below is written in the units of the first draft; S shrinks every position and size
+// (not wall thickness) so rooms and corridors feel tighter: playtesters found too much empty floor.
+const S = 0.7;
+const k = (v) => Math.round(v * S * 1000) / 1000;
 const T = 0.4; // wall thickness
 const walls = [];
 const doors = [];
 
 function hWall(x1, x2, y, gaps = [], extra = {}) {
+  [x1, x2, y] = [k(x1), k(x2), k(y)];
+  gaps = gaps.map(([a, b]) => [k(a), k(b)]);
   let from = x1;
   for (const [a, b] of gaps) {
     if (a > from) walls.push({ x: from, y: y - T / 2, w: a - from, h: T, ...extra });
@@ -16,6 +22,8 @@ function hWall(x1, x2, y, gaps = [], extra = {}) {
 }
 
 function vWall(x, y1, y2, gaps = [], extra = {}) {
+  [x, y1, y2] = [k(x), k(y1), k(y2)];
+  gaps = gaps.map(([a, b]) => [k(a), k(b)]);
   let from = y1;
   for (const [a, b] of gaps) {
     if (a > from) walls.push({ x: x - T / 2, y: from, w: T, h: a - from, ...extra });
@@ -58,8 +66,9 @@ hWall(160, 182.5, 34, [[168, 174]]);
 
 const furniture = [];
 const decor = [];
-const f = (kind, x, y, w, h) => furniture.push({ id: `${kind}-${furniture.length}`, kind, x, y, w, h });
-const d = (kind, x, y, w = 0.6, h = 0.6) => decor.push({ kind, x, y, w, h });
+const f = (kind, x, y, w, h) => furniture.push({ id: `${kind}-${furniture.length}`, kind, x: k(x), y: k(y), w: k(w), h: k(h) });
+const d = (kind, x, y, w = 0.6, h = 0.6) => decor.push({ kind, x: k(x), y: k(y), w: k(w), h: k(h) });
+const pt = (o) => ({ ...o, x: k(o.x), y: k(o.y), ...(o.w === undefined ? {} : { w: k(o.w), h: k(o.h) }) });
 const chair = (cx, cy) => f('chair', cx - 0.5, cy - 0.5, 1, 1);
 function chairsAround(x1, y1, x2, y2, perSide) {
   for (let i = 0; i < perSide; i++) {
@@ -146,8 +155,8 @@ f('table', 104, 7, 20, 5);
 chairsAround(104, 7, 124, 12, 6);
 d('tv', 108, 0.2, 12, 0.3);
 // 13 Arena: meeting table along the glass wall, foosball on the left, TV on the top wall
-const table = { x: 168, y: 5, w: 4, h: 19 };
-f('table', table.x, table.y, table.w, table.h);
+f('table', 168, 5, 4, 19);
+const table = pt({ x: 168, y: 5, w: 4, h: 19 });
 for (const cy of [7, 11, 15, 19, 23]) {
   chair(166.2, cy);
   chair(173.8, cy);
@@ -182,7 +191,7 @@ const stations = [
   { id: 'meeting-tv', room: 'meeting14', label: 'Book the room', game: 'code', x: 144.5, y: 65.8 },
   { id: 'fridge', room: 'workstations', label: 'Restock the fridge', game: 'hold', x: 127.6, y: 60.5 },
   { id: 'dishes', room: 'kitchen', label: 'Wash the dishes', game: 'hold', x: 178.6, y: 42.2 },
-];
+].map(pt);
 // Floor hatches; a saboteur moves between hatches of the same network.
 const hatches = [
   { id: 'h-reception', network: 'west', x: 23, y: 20 },
@@ -194,16 +203,18 @@ const hatches = [
   { id: 'h-war', network: 'east', x: 130, y: 16 },
   { id: 'h-kitchen', network: 'east', x: 170, y: 50 },
   { id: 'h-arena', network: 'east', x: 145, y: 25 },
-];
+].map(pt);
 // Sabotage fix points: the kitchen breaker (blackout) and two server-room panels (overheat).
+// x, y is where a player stands; mount is the panel box on the wall (its size isn't scaled).
+const panel = (x, y, m) => ({ x: k(x), y: k(y), mount: { x: k(m.x), y: k(m.y), w: m.w, h: m.h } });
 const panels = {
-  breaker: { x: 161.2, y: 40 },
-  heatA: { x: 1.3, y: 60 },
-  heatB: { x: 36.5, y: 56.2 },
+  breaker: panel(161.2, 40, { x: 160.2, y: 39.4, w: 0.3, h: 1.2 }),
+  heatA: panel(1.3, 60, { x: 0.2, y: 59.4, w: 0.3, h: 1.2 }),
+  heatB: panel(36.5, 56.2, { x: 35.9, y: 54.2, w: 1.2, h: 0.3 }),
 };
 // The CCTV desk (front of the reception desk). Six cameras each watch one sixth of the office,
 // so together the feeds cover the whole floor; `mount` is where the camera hangs on a wall.
-const cctvDesk = { x: 14, y: 12.6 };
+const cctvDesk = pt({ x: 14, y: 12.6 });
 const cameras = [
   { id: 'cam-1', label: 'Reception · HR · Snacks', x: 30.4, y: 17, mount: { x: 25.6, y: 12 } },
   { id: 'cam-2', label: 'Suites · Khusro · War', x: 91.25, y: 17, mount: { x: 100, y: 20.6 } },
@@ -211,11 +222,11 @@ const cameras = [
   { id: 'cam-4', label: 'Waiting · Server', x: 30.4, y: 51, mount: { x: 38.6, y: 46 } },
   { id: 'cam-5', label: 'Production', x: 91.25, y: 51, mount: { x: 100, y: 67.6 } },
   { id: 'cam-6', label: 'Meeting Room · Kitchen', x: 152.1, y: 51, mount: { x: 181.9, y: 66 } },
-];
+].map((c) => ({ ...pt(c), mount: pt(c.mount) }));
 
 export const MAP = {
-  width: 182.5,
-  height: 68,
+  width: k(182.5),
+  height: k(68),
   rooms: [
     { id: 'entrance', name: 'Entrance', x: 0, y: 23, w: 3, h: 8 },
     { id: 'reception', name: 'Reception', x: 0, y: 0, w: 26, h: 24 },
@@ -232,12 +243,12 @@ export const MAP = {
     { id: 'arena', name: 'Arena', x: 134, y: 0, w: 48.5, h: 30 },
     { id: 'meeting14', name: 'Meeting Room', x: 132, y: 34, w: 25, h: 34 },
     { id: 'kitchen', name: 'Kitchen', x: 160, y: 34, w: 22.5, h: 34 },
-  ],
+  ].map(pt),
   walls,
   doors,
   furniture,
   decor,
-  spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 56].map((x) => ({ x, y: 27 })),
+  spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 56].map((x) => pt({ x, y: 27 })),
   table,
   stations,
   hatches,
@@ -248,7 +259,7 @@ export const MAP = {
   seats: [
     ...[7, 11, 15, 19, 23].flatMap((y) => [{ x: 164.8, y }, { x: 175.2, y }]),
     { x: 170, y: 2.8 }, { x: 170, y: 26.2 }, { x: 163.4, y: 9 }, { x: 163.4, y: 13 }, { x: 163.4, y: 17 },
-  ],
+  ].map(pt),
 };
 
 // Everything that blocks movement.

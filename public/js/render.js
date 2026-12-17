@@ -69,11 +69,13 @@ function buildOffice(scene) {
   floor.position.set(MAP.width / 2, 0, MAP.height / 2);
   floor.receiveShadow = true;
   scene.add(floor);
-  const street = new THREE.Mesh(new THREE.PlaneGeometry(16, 40), new THREE.MeshLambertMaterial({ color: '#1b1d24' }));
+  // The street outside the Arena's glass wall, with three lamps.
+  const glassWall = MAP.walls.find((w) => w.glass);
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(16, glassWall.h + 10), new THREE.MeshLambertMaterial({ color: '#1b1d24' }));
   street.rotation.x = -Math.PI / 2;
-  street.position.set(MAP.width + 8, -0.01, 15);
+  street.position.set(MAP.width + 8, -0.01, glassWall.y + glassWall.h / 2);
   scene.add(street);
-  for (const y of [4, 14, 24]) {
+  for (const y of [0.15, 0.5, 0.85].map((t) => glassWall.y + t * glassWall.h)) {
     box(MAP.width + 5, y, 0.4, 0.4, 3, 0, '#444444');
     box(MAP.width + 4.6, y - 0.2, 1.2, 0.8, 0.3, 3, '#ffd97a', '#ffcc55');
   }
@@ -174,10 +176,12 @@ function buildOffice(scene) {
     scene.add(m);
     return m;
   };
-  box(160.2, 39.4, 0.3, 1.2, 0.9, 0.6, '#c9b458'); // kitchen breaker
-  box(0.2, 59.4, 0.3, 1.2, 0.9, 0.6, '#8a8f9c'); // server panel A (left wall)
-  box(35.9, 54.2, 1.2, 0.3, 0.9, 0.6, '#8a8f9c'); // server panel B (top wall)
-  const panelLights = { breaker: light(160.45, 1.65, 40), heatA: light(0.45, 1.65, 60), heatB: light(36.5, 1.65, 54.45) };
+  // Kitchen breaker (yellow) and the two server panels, each with its light on the side facing the room.
+  const panelLights = Object.fromEntries(Object.entries(MAP.panels).map(([id, { mount: m }]) => {
+    box(m.x, m.y, m.w, m.h, 0.9, 0.6, id === 'breaker' ? '#c9b458' : '#8a8f9c');
+    const upright = m.w < m.h; // on a left/right wall
+    return [id, light(m.x + (upright ? 0.25 : m.w / 2), 1.65, m.y + (upright ? m.h / 2 : 0.25))];
+  }));
 
   // Wall cameras watched from the CCTV desk: a body with a lens, and a light that blinks red while watched.
   const camLights = MAP.cameras.map(({ mount: m }) => {
@@ -364,7 +368,10 @@ export function initRenderer(canvas) {
   let darkOn = true;
   function drawDark(on, fx, fz, radius) {
     if (!on) {
-      if (darkOn) dctx.clearRect(0, 0, dark.width, dark.height);
+      if (darkOn) {
+        dctx.setTransform(1, 0, 0, 1, 0, 0); // the last draw left a floor-unit transform, which would clear only part
+        dctx.clearRect(0, 0, dark.width, dark.height);
+      }
       darkOn = false;
       return;
     }

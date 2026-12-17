@@ -151,15 +151,15 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .mapview .room { fill: #232a52; }
 .mapview .wall { fill: #8a93c8; }
 .mapview .table { fill: #8a5a34; }
-.mapview text { fill: #fffa; font: bold 2.1px var(--font); text-anchor: middle; text-transform: uppercase; }
-.mapview .task circle { fill: #ffd34a; stroke: #000; stroke-width: 0.3; }
-.mapview .task text { fill: #000; font-size: 2.2px; }
-.mapview .fix { fill: none; stroke: var(--sab); stroke-width: 0.6; animation: blink 0.8s steps(2) infinite; }
-.mapview .hatch { fill: #444; stroke: var(--sab); stroke-width: 0.3; }
-.mapview .you { fill: #fff; stroke: #000; stroke-width: 0.5; }
-.mapview .youpin text { fill: #fff; font-size: 2.6px; stroke: #000; stroke-width: 0.5; paint-order: stroke; }
+.mapview text { fill: #fffa; font: bold 1.5px var(--font); text-anchor: middle; text-transform: uppercase; }
+.mapview .task circle { fill: #ffd34a; stroke: #000; stroke-width: 0.2; }
+.mapview .task text { fill: #000; font-size: 1.5px; }
+.mapview .fix { fill: none; stroke: var(--sab); stroke-width: 0.4; animation: blink 0.8s steps(2) infinite; }
+.mapview .hatch { fill: #444; stroke: var(--sab); stroke-width: 0.2; }
+.mapview .you { fill: #fff; stroke: #000; stroke-width: 0.35; }
+.mapview .youpin text { fill: #fff; font-size: 1.8px; stroke: #000; stroke-width: 0.35; paint-order: stroke; }
 .key.youkey { color: #fff; }
-.mapview .youring { fill: none; stroke: #fff; stroke-width: 0.5; animation: blink 1s steps(2) infinite; }
+.mapview .youring { fill: none; stroke: #fff; stroke-width: 0.35; animation: blink 1s steps(2) infinite; }
 .key.task { color: #ffd34a; } .key.fix { color: var(--sab); } .key.table { color: #8a5a34; }
 
 /* Meeting chat */

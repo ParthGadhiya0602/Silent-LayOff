@@ -194,13 +194,13 @@ function mapScreen(view) {
   const names = MAP.rooms.filter((r) => r.id !== 'entrance')
     .map((r) => `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${esc(r.name)}</text>`).join('');
   const walls = MAP.walls.map((w) => rect(w, 'wall')).join('');
-  const tasks = you.tasks.filter((t) => !t.done).map((t) => `<g class="task"><circle cx="${t.x}" cy="${t.y}" r="1.6"/><text x="${t.x}" y="${t.y + 0.75}">!</text></g>`).join('');
+  const tasks = you.tasks.filter((t) => !t.done).map((t) => `<g class="task"><circle cx="${t.x}" cy="${t.y}" r="1.1"/><text x="${t.x}" y="${t.y + 0.5}">!</text></g>`).join('');
   const fixes = !view.sabotage ? ''
     : (view.sabotage.kind === 'blackout' ? [MAP.panels.breaker] : [MAP.panels.heatA, MAP.panels.heatB])
-      .map((p) => `<circle class="fix" cx="${p.x}" cy="${p.y}" r="2"/>`).join('');
-  const hatches = you.role === 'saboteur' ? MAP.hatches.map((h) => `<rect class="hatch" x="${h.x - 0.8}" y="${h.y - 0.8}" width="1.6" height="1.6"/>`).join('') : '';
+      .map((p) => `<circle class="fix" cx="${p.x}" cy="${p.y}" r="1.4"/>`).join('');
+  const hatches = you.role === 'saboteur' ? MAP.hatches.map((h) => `<rect class="hatch" x="${h.x - 0.55}" y="${h.y - 0.55}" width="1.1" height="1.1"/>`).join('') : '';
   // Always white with a YOU label: your own colour could be red, which the map uses for sabotage.
-  const dot = me ? `<g class="youpin"><circle class="youring" cx="${me.x}" cy="${me.y}" r="3.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.5"/><text x="${me.x}" y="${me.y - 4}">YOU</text></g>` : '';
+  const dot = me ? `<g class="youpin"><circle class="youring" cx="${me.x}" cy="${me.y}" r="2.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.05"/><text x="${me.x}" y="${me.y - 2.8}">YOU</text></g>` : '';
   return `<div class="panel mapview">
     <div class="maphead"><b>Office map</b>
       <span class="muted"><span class="key youkey">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> meeting table</span>
