@@ -2,7 +2,7 @@
 import { MAP } from '../shared/map.js';
 import { circleRectOverlap } from '../shared/collision.js';
 import {
-  PLAYER_RADIUS, REPORT_RANGE, TABLE_RANGE, VOTING_MS, EJECT_MS, SABOTAGE_COOLDOWN_MS,
+  PLAYER_RADIUS, REPORT_RANGE, TABLE_RANGE, VOTING_MS, EJECT_MS, SABOTAGE_COOLDOWN_MS, CHAT_MAX, CHAT_GAP_MS,
 } from '../shared/constants.js';
 import { checkWin } from './round.js';
 
@@ -28,7 +28,7 @@ export function tryCallMeeting(game, playerId, now) {
 }
 
 export function startMeeting(game, callerId, foundId, now) {
-  game.meeting = { callerId, foundId, votes: new Map(), ready: new Set() };
+  game.meeting = { callerId, foundId, votes: new Map(), ready: new Set(), chat: [] };
   Object.assign(game, { frozenBlocks: [], sabotage: null, hatchFlaps: [] }); // a meeting cancels any sabotage
   all(game).filter((p) => p.inRound).forEach((p, i) => {
     const seat = MAP.seats[i % MAP.seats.length];
@@ -38,6 +38,19 @@ export function startMeeting(game, callerId, foundId, now) {
 }
 
 // Discussion ends early once every connected living player says they're ready to vote.
+// Meeting chat. Ghosts' and spectators' messages are only shown to other ghosts and spectators.
+export function sendChat(game, playerId, text, now) {
+  const p = game.players.get(playerId);
+  if ((game.phase !== 'discussion' && game.phase !== 'voting') || !p || typeof text !== 'string') return false;
+  if (now - (p.lastChatAt ?? -Infinity) < CHAT_GAP_MS) return false;
+  const clean = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX);
+  if (!clean) return false;
+  p.lastChatAt = now;
+  game.meeting.chat.push({ id: p.id, name: p.name, color: p.color, text: clean, ghost: !p.inRound || !p.alive });
+  if (game.meeting.chat.length > 80) game.meeting.chat.shift();
+  return true;
+}
+
 export function readyToVote(game, playerId, now) {
   const p = game.players.get(playerId);
   if (game.phase !== 'discussion' || !p || !p.inRound || !p.alive) return false;

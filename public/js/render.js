@@ -4,12 +4,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
+import { CAM_OFFSET as CAM, TILT, FEED_AREA, feedCenter, feedRects } from './cctv.js';
 
-const FEED_AREA = { w: 61, h: 34 }; // one sixth of the office: what each camera must show
 const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
 const VIEW_H = 22; // world units visible top to bottom
-const CAM_OFFSET = new THREE.Vector3(0, 20, 14);
-const TILT = Math.cos(Math.atan2(CAM_OFFSET.z, CAM_OFFSET.y)); // ground depth shrinks by this on screen
+const CAM_OFFSET = new THREE.Vector3(CAM.x, CAM.y, CAM.z);
 const WALL_H = 1.6;
 const INTERP_MS = 100;
 
@@ -370,7 +369,7 @@ export function initRenderer(canvas) {
   Object.assign(roomLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
   const roomTags = MAP.rooms.filter((r) => r.id !== 'entrance').map((r) => {
     const el = roomLayer.appendChild(Object.assign(document.createElement('div'), { className: 'roomtag', textContent: r.name }));
-    return { el, at: new THREE.Vector3(r.x + r.w / 2, 0, r.y + r.h / 2) };
+    return { el, at: new THREE.Vector3(r.x + 0.8, 0, r.y + 0.8) }; // top-left corner: clear of tables and of players at the centre
   });
 
   let pxPerUnit = 1;
@@ -384,27 +383,19 @@ export function initRenderer(canvas) {
     camera.updateProjectionMatrix();
     pxPerUnit = innerHeight / VIEW_H;
   }
-  // The CCTV feeds as rectangles in drawing-buffer pixels (GL origin bottom-left), each camera framed on its sixth.
+  // The CCTV feeds (CSS pixels, top-left origin; see cctv.js), each camera framed exactly on its sixth.
   function feeds() {
-    const size = renderer.getSize(new THREE.Vector2());
-    const list = zoomFeed === null
-      ? MAP.cameras.map((c, i) => {
-        const w = Math.floor(size.x / 3);
-        const h = Math.floor(size.y / 2);
-        return { i, x: (i % 3) * w, y: i < 3 ? h : 0, w, h };
-      })
-      : [{ i: zoomFeed, x: 0, y: 0, w: size.x, h: size.y }];
+    const list = feedRects(innerWidth, innerHeight, zoomFeed);
     for (const f of list) {
       const cam = feedCams[f.i];
-      const aspect = f.w / f.h;
-      const viewH = Math.max(FEED_AREA.w / aspect, FEED_AREA.h * TILT);
-      Object.assign(cam, { left: (-viewH * aspect) / 2, right: (viewH * aspect) / 2, top: viewH / 2, bottom: -viewH / 2 });
+      Object.assign(cam, { left: -FEED_AREA.w / 2, right: FEED_AREA.w / 2, top: (FEED_AREA.h * TILT) / 2, bottom: (-FEED_AREA.h * TILT) / 2 });
       cam.updateProjectionMatrix();
-      aim(cam, MAP.cameras[f.i].x, MAP.cameras[f.i].y);
+      const c = feedCenter(f.i);
+      aim(cam, c.x, c.y);
       cam.updateMatrixWorld();
       f.cam = cam;
     }
-    return { size, list };
+    return list;
   }
   addEventListener('resize', resize);
   resize();
@@ -426,7 +417,7 @@ export function initRenderer(canvas) {
         c.tag.remove();
       }
       c = { ...makeCharacter(p.color), color: p.color, tag: tags.appendChild(document.createElement('div')) };
-      Object.assign(c.tag.style, { position: 'absolute', transform: 'translate(-50%, -100%)', font: 'bold 13px monospace', color: '#fff', textShadow: '1px 1px 0 #000, -1px -1px 0 #000', whiteSpace: 'nowrap' });
+      c.tag.className = 'nametag';
       scene.add(c.group);
       chars.set(p.id, c);
     }
@@ -533,13 +524,10 @@ export function initRenderer(canvas) {
           const sp = v.clone().project(camera);
           return Math.abs(sp.x) <= 1.1 && Math.abs(sp.y) <= 1.1 ? { x: ((sp.x + 1) / 2) * innerWidth, y: ((1 - sp.y) / 2) * innerHeight } : null;
         }
-        for (const f of cctv.list) {
+        for (const f of cctv) {
           const sp = v.clone().project(f.cam);
           if (Math.abs(sp.x) > 1 || Math.abs(sp.y) > 1) continue;
-          return {
-            x: (f.x + ((sp.x + 1) / 2) * f.w) * (innerWidth / cctv.size.x),
-            y: (cctv.size.y - f.y - f.h + ((1 - sp.y) / 2) * f.h) * (innerHeight / cctv.size.y),
-          };
+          return { x: f.x + ((sp.x + 1) / 2) * f.w, y: f.y + ((1 - sp.y) / 2) * f.h };
         }
         return null;
       };
@@ -552,6 +540,7 @@ export function initRenderer(canvas) {
         }
       };
       roomLayer.classList.toggle('small', !!cctv && zoomFeed === null);
+      tags.classList.toggle('small', !!cctv && zoomFeed === null);
       for (const t of roomTags) place(t.el, t.at);
 
       const live = new Set();
@@ -606,14 +595,17 @@ export function initRenderer(canvas) {
       }
 
       if (cctv) {
+        renderer.setViewport(0, 0, innerWidth, innerHeight);
+        renderer.clear(); // black bars around the feeds
         renderer.setScissorTest(true);
-        for (const f of cctv.list) {
-          renderer.setViewport(f.x, f.y, f.w, f.h);
-          renderer.setScissor(f.x, f.y, f.w, f.h);
+        for (const f of cctv) {
+          const y = innerHeight - f.y - f.h; // GL viewports start bottom-left
+          renderer.setViewport(f.x, y, f.w, f.h);
+          renderer.setScissor(f.x, y, f.w, f.h);
           renderer.render(scene, f.cam);
         }
         renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, cctv.size.x, cctv.size.y);
+        renderer.setViewport(0, 0, innerWidth, innerHeight);
       } else renderer.render(scene, camera);
     },
   };

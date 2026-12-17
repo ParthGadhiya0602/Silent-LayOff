@@ -1,6 +1,6 @@
 // Keyboard (WASD / arrows) and a touch joystick that appears where the left thumb lands.
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const ACTION_KEYS = { KeyE: 'use', Space: 'use', KeyQ: 'freeze', KeyR: 'report', Tab: 'next' };
+const ACTION_KEYS = { KeyE: 'use', Space: 'use', KeyQ: 'freeze', KeyR: 'report', Tab: 'next', KeyM: 'map' };
 const JOY_RADIUS = 50;
 const DEAD_ZONE = 0.15;
 

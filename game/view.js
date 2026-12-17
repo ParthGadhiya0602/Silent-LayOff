@@ -49,6 +49,7 @@ export function viewFor(game, playerId, now) {
       foundName: m.foundId ? name(game, m.foundId) : null,
       votedIds: [...m.votes.keys()],
       readyIds: [...m.ready],
+      chat: m.chat.filter((c) => !c.ghost || !me?.inRound || !me.alive).map(({ id, name, color, text, ghost }) => ({ id, name, color, text, ghost })),
       votes: votesVisible ? [...m.votes.entries()] : null,
     } : null,
     ejected: game.ejected ? { name: game.ejected.playerId ? name(game, game.ejected.playerId) : null, wasSaboteur: game.ejected.wasSaboteur } : null,

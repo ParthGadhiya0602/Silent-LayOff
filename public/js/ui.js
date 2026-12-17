@@ -3,6 +3,7 @@ import { COLORS, MIN_PLAYERS, MAX_PLAYERS, VOTING_MS, USE_RANGE, SETTING_CHOICES
 import { MAP } from '/shared/map.js';
 import { circleRectOverlap } from '/shared/collision.js';
 import { isMuted } from './sound.js';
+import { feedRects } from './cctv.js';
 
 const root = document.getElementById('ui');
 let lastHtml = '';
@@ -64,7 +65,8 @@ const helpGuide = (settings) => `<div class="panel help">
   <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
   <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
-  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
+  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
+  <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the meeting table.</p>
   <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
   <p><b>Winning.</b> Crew win when the task bar is full or every imposter is ejected. Imposters win when they equal the crew left, or when the servers overheat.</p>
   <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
@@ -173,15 +175,37 @@ function taskScreen(task) {
   </div></div>`;
 }
 
-// Six feeds in a 3×2 grid (tap one to enlarge it), matching renderer feeds().
+// Six feeds that tile the office exactly (tap one to enlarge it, tap again to go back); frames match renderer feeds().
 function cctvScreen(state) {
-  const cams = MAP.cameras;
-  const label = (i, pos) => `<button class="camlabel" style="${pos}" data-action="camZoom" data-arg="${i}">● ${esc(cams[i].label)}</button>`;
-  const grid = state.camZoom === null
-    ? cams.map((c, i) => label(i, `left:calc(${(i % 3) * 33.333}% + 8px);top:calc(${i < 3 ? 0 : 50}% + 8px)`)).join('')
-      + '<div class="camlines"></div>'
-    : label(state.camZoom, 'left:8px;top:8px') + '<div class="camhint">Tap the camera name to go back to all cameras</div>';
-  return grid + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
+  const frames = feedRects(innerWidth, innerHeight, state.camZoom).map((f) => `
+    <div class="camframe clickable" data-action="camZoom" data-arg="${f.i}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+      <span class="camlabel">● ${esc(MAP.cameras[f.i].label)}</span>
+      ${state.camZoom === null ? '' : '<span class="camhint">Tap to see all cameras</span>'}
+    </div>`).join('');
+  return frames + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
+}
+
+// The office map: rooms, the meeting table, you, your unfinished tasks, and sabotage fix points.
+function mapScreen(view) {
+  const you = view.you;
+  const me = view.players.find((p) => p.id === you.id);
+  const rect = (r, cls) => `<rect class="${cls}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
+  const rooms = MAP.rooms.map((r) => rect(r, 'room')).join('');
+  const names = MAP.rooms.filter((r) => r.id !== 'entrance')
+    .map((r) => `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${esc(r.name)}</text>`).join('');
+  const walls = MAP.walls.map((w) => rect(w, 'wall')).join('');
+  const tasks = you.tasks.filter((t) => !t.done).map((t) => `<g class="task"><circle cx="${t.x}" cy="${t.y}" r="1.6"/><text x="${t.x}" y="${t.y + 0.75}">!</text></g>`).join('');
+  const fixes = !view.sabotage ? ''
+    : (view.sabotage.kind === 'blackout' ? [MAP.panels.breaker] : [MAP.panels.heatA, MAP.panels.heatB])
+      .map((p) => `<circle class="fix" cx="${p.x}" cy="${p.y}" r="2"/>`).join('');
+  const hatches = you.role === 'saboteur' ? MAP.hatches.map((h) => `<rect class="hatch" x="${h.x - 0.8}" y="${h.y - 0.8}" width="1.6" height="1.6"/>`).join('') : '';
+  const dot = me ? `<circle class="youring" cx="${me.x}" cy="${me.y}" r="3.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.8" fill="${me.color}"/>` : '';
+  return `<div class="panel mapview">
+    <div class="maphead"><b>Office map</b>
+      <span class="muted"><span class="key" style="color:${me?.color ?? '#fff'}">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> meeting table</span>
+      <button data-action="map">Close <small>M</small></button></div>
+    <svg viewBox="-1 -1 ${MAP.width + 2} ${MAP.height + 2}">${rooms}${rect(MAP.table, 'table')}${walls}${names}${hatches}${tasks}${fixes}${dot}</svg>
+  </div>`;
 }
 
 // Everyone in the round sees when the cameras are on, like the blinking camera lights.
@@ -223,7 +247,9 @@ function hud(view, state) {
       <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
       <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
     </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
-  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons;
+  const map = state.map ? mapScreen(view) : '';
+  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
+    + `<button class="mapbtn" data-action="map">Map <small>M</small></button>`;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;

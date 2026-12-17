@@ -13,8 +13,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
-.roomtag { position: absolute; transform: translate(-50%, -50%); font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
-#roomtags.small .roomtag { font-size: 9px; letter-spacing: 1px; padding: 1px 5px; }
+.roomtag { position: absolute; font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
+#roomtags.small .roomtag { font-size: 10px; letter-spacing: 1px; padding: 2px 5px; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui .panel, #ui button, #ui input, #ui .clickable { pointer-events: auto; }
 button { font: inherit; color: var(--text); background: #232a5c; border: 3px solid var(--line); padding: 10px 16px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 0 #0006; }
@@ -85,10 +85,10 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .bar.hold { width: 100%; height: 20px; margin: 14px 0; }
 .holdbtn { width: 100%; padding: 22px; font-size: 20px; touch-action: none; }
-.camlabel { position: absolute; color: #fff; background: #000b; border: 2px solid #fff3; padding: 3px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; box-shadow: none; }
-.camlines { position: absolute; inset: 0; pointer-events: none; background:
-  linear-gradient(#000, #000) 33.333% 0 / 3px 100% no-repeat, linear-gradient(#000, #000) 66.666% 0 / 3px 100% no-repeat, linear-gradient(#000, #000) 0 50% / 100% 3px no-repeat; }
-.camhint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: #000b; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.camframe { position: absolute; box-shadow: inset 0 0 0 2px #000; cursor: pointer; }
+.camlabel { position: absolute; left: 6px; bottom: 6px; color: #fff; background: #000c; border: 1px solid #fff4; padding: 3px 8px; font-size: 12px; }
+.camlabel::first-letter { color: var(--sab); }
+.camhint { position: absolute; right: 6px; bottom: 6px; background: #000c; padding: 3px 8px; font-size: 12px; color: var(--muted); }
 .camwarn { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: #3a0610ee; color: #fff; border-color: var(--sab); padding: 10px 22px; font-size: clamp(16px, 2.6vw, 24px); font-weight: bold; letter-spacing: 3px; text-align: center; white-space: nowrap; }
 .camwarn .rec { color: var(--sab); animation: blink 1s steps(2) infinite; }
 .camwarn small { display: block; color: #ffb3bb; font-size: 13px; font-weight: normal; letter-spacing: 1px; margin-top: 4px; }
@@ -135,3 +135,38 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 @media (orientation: portrait) and (pointer: coarse) {
   .portrait { display: block; position: absolute; top: 60px; left: 50%; transform: translateX(-50%); }
 }
+
+/* Player names: readable over anything, in the normal view and on camera. */
+#tags.small .nametag { font-size: 11px; padding: 0 4px; }
+.nametag { position: absolute; transform: translate(-50%, -100%); font: bold 14px var(--font); color: #fff; background: #000a; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+
+/* Office map */
+.mapbtn { position: absolute; top: 12px; right: 110px; padding: 6px 10px; font-size: 12px; }
+#ui .mapview { pointer-events: none; } /* see-through to touches, so the joystick still works under the map */
+.mapview { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1100px, 94vw); padding: 12px; }
+.mapview button { pointer-events: auto; padding: 4px 10px; font-size: 12px; }
+.maphead { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.maphead .muted { flex: 1; }
+.mapview svg { display: block; width: 100%; height: auto; max-height: 70vh; }
+.mapview .room { fill: #232a52; }
+.mapview .wall { fill: #8a93c8; }
+.mapview .table { fill: #8a5a34; }
+.mapview text { fill: #fffa; font: bold 2.1px var(--font); text-anchor: middle; text-transform: uppercase; }
+.mapview .task circle { fill: #ffd34a; stroke: #000; stroke-width: 0.3; }
+.mapview .task text { fill: #000; font-size: 2.2px; }
+.mapview .fix { fill: none; stroke: var(--sab); stroke-width: 0.6; animation: blink 0.8s steps(2) infinite; }
+.mapview .hatch { fill: #444; stroke: var(--sab); stroke-width: 0.3; }
+.mapview .you { stroke: #fff; stroke-width: 0.6; }
+.mapview .youring { fill: none; stroke: #fff; stroke-width: 0.5; animation: blink 1s steps(2) infinite; }
+.key.task { color: #ffd34a; } .key.fix { color: var(--sab); } .key.table { color: #8a5a34; }
+
+/* Meeting chat */
+#chat { position: fixed; right: 12px; bottom: 12px; width: min(340px, 40vw); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 10px; z-index: 5; }
+#chat[hidden] { display: none; }
+#chat-log { overflow-y: auto; min-height: 80px; font-size: 13px; display: grid; gap: 4px; align-content: start; }
+#chat-log .msg { word-break: break-word; }
+#chat-log .ghost { opacity: 0.7; font-style: italic; }
+#chat-form { display: flex; gap: 6px; }
+#chat-input { font-size: 14px; padding: 8px; }
+#chat-form button { padding: 6px 10px; font-size: 12px; }
+@media (max-width: 1100px) { .meeting { margin-right: min(352px, 42vw); } }

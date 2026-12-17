@@ -17,6 +17,7 @@ const state = {
   help: false, // How to play guide, opened from the lobby button
   task: null, // the open mini-game
   camZoom: null, // CCTV feed shown full screen
+  map: false, // office map open
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -71,6 +72,7 @@ socket.on('state', (view) => {
   // Moving away from the station (or the round moving on) closes the mini-game without credit.
   const p = me(view);
   if (!view.you?.watching) state.camZoom = null;
+  if (view.phase !== 'play') state.map = false;
   if (state.task && (view.phase !== 'play' || !p || Math.hypot(p.x - state.task.x, p.y - state.task.y) > USE_RANGE + 0.5)) state.task = null;
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
@@ -79,6 +81,43 @@ socket.on('state', (view) => {
   state.view = view;
   renderer.setView(view);
   renderUI(state);
+  renderChat(view);
+});
+
+// Meeting chat: shown during discussion and voting. Ghost messages carry a 👻 and only reach ghosts and spectators.
+const chat = document.getElementById('chat');
+const chatLog = document.getElementById('chat-log');
+const chatInput = document.getElementById('chat-input');
+let chatShown = 0;
+function renderChat(view) {
+  const open = (view.phase === 'discussion' || view.phase === 'voting') && !!view.you && !!view.meeting;
+  chat.hidden = !open;
+  if (!open) {
+    chatShown = 0;
+    chatLog.replaceChildren();
+    return;
+  }
+  const dead = view.you.spectator || !view.you.alive;
+  chatInput.placeholder = dead ? 'Ghost chat (only ghosts see this)…' : 'Type a message…';
+  const msgs = view.meeting.chat;
+  if (msgs.length === chatShown) return;
+  // shortcut: rebuilds the whole log when it changes; fine for one meeting's worth (server keeps 80).
+  chatLog.replaceChildren(...msgs.map((m) => {
+    const row = document.createElement('div');
+    row.className = m.ghost ? 'msg ghost' : 'msg';
+    const who = Object.assign(document.createElement('b'), { textContent: `${m.ghost ? '👻 ' : ''}${m.name}: ` });
+    who.style.color = m.color;
+    row.append(who, document.createTextNode(m.text)); // textContent only: messages are other players' raw text
+    return row;
+  }));
+  chatShown = msgs.length;
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+document.getElementById('chat-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = chatInput.value.trim();
+  if (text) socket.emit('chat', { text });
+  chatInput.value = '';
 });
 
 const send = (event, msg) => socket.emit(event, msg);
@@ -131,6 +170,11 @@ const actions = {
     else if (kind === 'meeting') actions.meeting();
   },
   hatchNext: () => send('hatchNext'),
+  map: () => {
+    if (state.view?.phase !== 'play') return;
+    state.map = !state.map;
+    renderUI(state);
+  },
   ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
   cctvOff: () => {

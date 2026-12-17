@@ -32,6 +32,8 @@ export const SETTING_CHOICES = {
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 15;
 export const NAME_MAX = 12;
+export const CHAT_MAX = 120; // characters per meeting chat message
+export const CHAT_GAP_MS = 700; // minimum time between one player's messages
 export const COLORS = [
   "#e6194b",
   "#3cb44b",

@@ -207,7 +207,7 @@ const cctvDesk = { x: 14, y: 12.6 };
 const cameras = [
   { id: 'cam-1', label: 'Reception · HR · Snacks', x: 30.4, y: 17, mount: { x: 25.6, y: 12 } },
   { id: 'cam-2', label: 'Suites · Khusro · War', x: 91.25, y: 17, mount: { x: 100, y: 20.6 } },
-  { id: 'cam-3', label: 'Arena', x: 152.1, y: 15, mount: { x: 134.6, y: 4 } },
+  { id: 'cam-3', label: 'Arena', x: 152.1, y: 17, mount: { x: 134.6, y: 4 } },
   { id: 'cam-4', label: 'Waiting · Server', x: 30.4, y: 51, mount: { x: 38.6, y: 46 } },
   { id: 'cam-5', label: 'Production', x: 91.25, y: 51, mount: { x: 100, y: 67.6 } },
   { id: 'cam-6', label: 'Meeting Room · Kitchen', x: 152.1, y: 51, mount: { x: 181.9, y: 66 } },

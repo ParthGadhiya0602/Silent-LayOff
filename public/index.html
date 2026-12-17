@@ -13,6 +13,11 @@
 <body>
   <canvas id="game"></canvas>
   <div id="ui"></div>
+  <!-- Meeting chat lives outside #ui so rebuilding the overlay never wipes what you're typing. -->
+  <div id="chat" class="panel" hidden>
+    <div id="chat-log"></div>
+    <form id="chat-form" autocomplete="off"><input id="chat-input" maxlength="120" placeholder="Type a message…"><button>Send</button></form>
+  </div>
   <div id="joy" hidden><div id="joy-knob"></div></div>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/main.js"></script>
