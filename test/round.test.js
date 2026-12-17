@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startRound, setInput, tick, tryFreeze, checkWin } from '../game/round.js';
 import { addPlayer, removeSocket } from '../game/state.js';
 import { lobbyWith, startedGame, saboteurs, crew } from './helpers.js';
-import { PLAYER_SPEED, GHOST_SPEED } from '../shared/constants.js';
+import { PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS } from '../shared/constants.js';
 
 test('needs host and 4 players', () => {
   assert.equal(startRound(lobbyWith(3), 'p1', 0), false);
@@ -51,7 +51,7 @@ test('wall stops a living player, ghost walks through', () => {
   a.x = 36.4; a.y = 7; b.x = 36.4; b.y = 7; b.alive = false; // chill area, Suites wall at x 37.8
   setInput(g, 'p1', { x: 1, y: 0 }); setInput(g, 'p2', { x: 1, y: 0 });
   tick(g, 1000, 1000);
-  assert.ok(a.x < 37.8 - 0.2 - 0.6 + 1e-6 && a.x > 36.9, `living x=${a.x}`);
+  assert.ok(Math.abs(a.x - (37.8 - 0.2 - PLAYER_RADIUS)) < 1e-3, `living x=${a.x}`); // flush against the wall
   assert.ok(Math.abs(b.x - (36.4 + GHOST_SPEED)) < 1e-9, `ghost x=${b.x}`);
 });
 

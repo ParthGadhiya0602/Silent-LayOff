@@ -262,5 +262,5 @@ export const MAP = {
   ].map(pt),
 };
 
-// Everything that blocks movement.
-export const SOLIDS = [...walls, ...furniture];
+// Everything that blocks movement. Chairs and beanbags don't: they are small and would snag players.
+export const SOLIDS = [...walls, ...furniture.filter((o) => o.kind !== 'chair' && o.kind !== 'beanbag')];

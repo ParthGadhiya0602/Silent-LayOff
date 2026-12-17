@@ -10,9 +10,30 @@ export function circleRectOverlap(cx, cy, r, rect) {
 
 const EPS = 1e-6;
 
+// How deep (as a share of the radius) a player may clip a corner and still be steered around it.
+const CORNER = 0.6;
+
+// Moves like sweep(), but a player walking straight into the end of an object they only clip
+// is steered sideways around it instead of stopping dead on the corner.
+export function moveWithWalls(x, y, dx, dy, r, walls) {
+  const n = sweep(x, y, dx, dy, r, walls);
+  if ((dx && dy) || (n.x !== x && dx) || (n.y !== y && dy)) return n; // diagonal, or moved freely
+  const step = Math.abs(dx || dy);
+  const hit = walls.find((w) => circleRectOverlap(x + dx * 2, y + dy * 2, r, w));
+  if (!hit) return n;
+  let side = 0; // the way around: -1 toward smaller y (or x), +1 toward larger
+  if (dx) {
+    if (y < hit.y + r * CORNER) side = -1;
+    else if (y > hit.y + hit.h - r * CORNER) side = 1;
+  } else if (x < hit.x + r * CORNER) side = -1;
+  else if (x > hit.x + hit.w - r * CORNER) side = 1;
+  if (!side) return n;
+  return dx ? sweep(x, y, 0, side * step, r, walls) : sweep(x, y, side * step, 0, r, walls);
+}
+
 // Moves X then Y separately so a blocked axis doesn't stop the other one (players slide along walls).
 // Swept per axis, so a long step can't tunnel through a thin wall; a blocked move stops flush at the face.
-export function moveWithWalls(x, y, dx, dy, r, walls) {
+function sweep(x, y, dx, dy, r, walls) {
   let nx = x + dx;
   for (const w of walls) {
     if (y + r <= w.y || y - r >= w.y + w.h) continue; // not level with this wall
