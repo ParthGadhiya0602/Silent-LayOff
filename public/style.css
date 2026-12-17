@@ -173,7 +173,6 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 #chat-form button { padding: 6px 10px; font-size: 12px; }
 @media (max-width: 1100px) { .meeting { margin-right: min(352px, 42vw); } }
 
-/* Edge arrows toward off-screen tasks (yellow) and sabotage fixes (red); they point right before rotation. */
+/* Edge arrows toward off-screen sabotage fix points; they point right before rotation. */
 .edgearrow { position: absolute; width: 30px; height: 26px; clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%); filter: drop-shadow(0 0 2px #000); }
-.edgearrow.task { background: #ffd34a; }
 .edgearrow.fix { background: var(--sab); animation: blink 0.8s steps(2) infinite; }

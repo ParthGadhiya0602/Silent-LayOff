@@ -392,7 +392,7 @@ export function initRenderer(canvas) {
 
   // Room names as HTML labels, so furniture never hides them and they stay readable at any size.
   // Their layer sits above the darkness: room names are map info, not secrets, so they stay readable outside your vision.
-  // Edge arrows pointing to your unfinished tasks (yellow) and sabotage fix points (red) that are off screen.
+  // Edge arrows pointing to sabotage fix points that are off screen.
   const arrowLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'arrows' }), document.getElementById('ui'));
   Object.assign(arrowLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
   const arrowEls = [];
@@ -575,10 +575,8 @@ export function initRenderer(canvas) {
       const seen = (x, y) => !limited || you.watching || canSee(focus.x, focus.y, x, y, radius);
       if (!you.watching) zoomFeed = null;
       const fixes = !view.sabotage ? [] : view.sabotage.kind === 'blackout' ? [MAP.panels.breaker] : [MAP.panels.heatA, MAP.panels.heatB];
-      drawArrows(inRound && view.phase === 'play' && !you.watching ? [
-        ...you.tasks.filter((t) => !t.done).map((t) => ({ x: t.x, y: t.y, kind: 'task' })),
-        ...fixes.map((p) => ({ x: p.x, y: p.y, kind: 'fix' })),
-      ] : []);
+      // Arrows only for emergencies (Blackout / Overheat fix points); normal tasks are found with the map.
+      drawArrows(inRound && view.phase === 'play' && !you.watching ? fixes.map((p) => ({ x: p.x, y: p.y, kind: 'fix' })) : []);
       const cctv = you.watching ? feeds() : null;
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included
       // Screen position (CSS px) of a world point: in the main view, or in whichever CCTV feed shows it.
