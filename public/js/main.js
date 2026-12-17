@@ -12,6 +12,7 @@ const state = {
   view: null,
   myVote: null,
   meetingKey: 0,
+  help: !localStorage.getItem('ns-help-seen'), // open the guide for first-time players
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -57,6 +58,11 @@ const send = (event, msg) => socket.emit(event, msg);
 const actions = {
   color: (c) => send('color', { color: c }),
   start: () => send('start'),
+  help: () => {
+    state.help = !state.help;
+    localStorage.setItem('ns-help-seen', '1');
+    renderUI(state);
+  },
   freeze: () => send('freeze'),
   report: () => send('report'),
   meeting: () => send('meeting'),

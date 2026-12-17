@@ -1,5 +1,5 @@
 // HTML overlays on top of the 3D view. Rebuilt from the latest view; skipped when nothing changed.
-import { COLORS, MIN_PLAYERS, MAX_PLAYERS, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
+import { COLORS, MIN_PLAYERS, MAX_PLAYERS, FREEZE_COOLDOWN_MS, DISCUSSION_MS, VOTING_MS, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
 import { MAP } from '/shared/map.js';
 import { circleRectOverlap } from '/shared/collision.js';
 
@@ -41,7 +41,19 @@ function joinScreen(state) {
   </form></div>`;
 }
 
-function lobby(view) {
+const helpGuide = () => `<div class="panel help">
+  <h2>How to play</h2>
+  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Saboteur</b> (two with 7+ players), and saboteurs know each other.</p>
+  <p><b class="crew">Crew:</b> stick together and notice who goes where. Find frozen teammates, report them, and vote the saboteur out.</p>
+  <p><b class="sab">Saboteur:</b> act normal. Walk up to someone and press <b>Freeze</b> (Q). It recharges every ${FREEZE_COOLDOWN_MS / 1000} s. Don't get caught.</p>
+  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${DISCUSSION_MS / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
+  <p><b>Ghosts.</b> Frozen players float through walls and watch, but can't vote. Ghosts stay quiet in real life too!</p>
+  <p><b>Winning.</b> Crew wins when every saboteur is ejected. Saboteurs win when they equal the crew left.</p>
+  <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
+  <button data-action="help">Got it</button>
+</div>`;
+
+function lobby(view, state) {
   const connected = view.players.filter((p) => p.connected);
   const host = view.players.find((p) => p.id === view.hostId);
   const isHost = view.hostId === view.you.id;
@@ -61,7 +73,8 @@ function lobby(view) {
     <div class="colors">${colors}</div>
     ${start}
     <div class="muted" style="margin-top:10px">Walk around: WASD / arrows, or drag on the left of the screen.</div>
-  </div>`;
+    <button data-action="help" style="margin-top:10px">${state.help ? 'Hide' : 'How to play'}</button>
+  </div>${state.help ? helpGuide() : ''}`;
 }
 
 function reveal(view) {
@@ -155,7 +168,7 @@ export function renderUI(state) {
   else if (!view?.you) html = '<div class="center"><div class="panel">Connecting…</div></div>';
   else {
     switch (view.phase) {
-      case 'lobby': html = lobby(view); break;
+      case 'lobby': html = lobby(view, state); break;
       case 'reveal': html = view.you.spectator ? spectatorBanner() : reveal(view); break;
       case 'play': html = hud(view); break;
       case 'discussion':
