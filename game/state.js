@@ -1,0 +1,72 @@
+// Players, lobby and host. Rule functions mutate `game`; they never throw on bad client input.
+import { MAP } from '../shared/map.js';
+import { COLORS, NAME_MAX, MAX_PLAYERS } from '../shared/constants.js';
+
+export function createGame() {
+  return {
+    phase: 'lobby',
+    phaseEndsAt: null,
+    hostId: null,
+    players: new Map(),
+    frozenBlocks: [],
+    meeting: null,
+    ejected: null,
+    winner: null,
+  };
+}
+
+function resetGame(game) {
+  Object.assign(game, createGame());
+}
+
+export function addPlayer(game, rawName, socketId, now) {
+  const name = typeof rawName === 'string' ? rawName.trim() : '';
+  if (name.length < 1 || name.length > NAME_MAX) return { ok: false, error: 'name-invalid' };
+  const id = name.toLowerCase();
+  const existing = game.players.get(id);
+  if (existing) {
+    if (existing.connected) return { ok: false, error: 'name-taken' };
+    existing.connected = true;
+    existing.socketId = socketId;
+    reassignHost(game);
+    return { ok: true, playerId: id, reconnected: true };
+  }
+  const counted = [...game.players.values()].filter((p) => p.connected || p.inRound).length;
+  if (counted >= MAX_PLAYERS) return { ok: false, error: 'room-full' };
+  const used = new Set([...game.players.values()].map((p) => p.color));
+  const spawn = MAP.spawns[game.players.size % MAP.spawns.length];
+  game.players.set(id, {
+    id, name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], socketId, connected: true, joinedAt: now,
+    x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
+    inRound: game.phase === 'lobby', role: null, alive: true, freezeReadyAt: 0, meetingCallsLeft: 0,
+  });
+  reassignHost(game);
+  return { ok: true, playerId: id, reconnected: false };
+}
+
+export function removeSocket(game, socketId) {
+  const p = [...game.players.values()].find((q) => q.socketId === socketId);
+  if (!p) return;
+  if (game.phase === 'lobby') game.players.delete(p.id);
+  else {
+    p.connected = false;
+    p.dir = { x: 0, y: 0 };
+  }
+  if (![...game.players.values()].some((q) => q.connected)) return resetGame(game);
+  reassignHost(game);
+}
+
+export function setColor(game, playerId, color) {
+  const p = game.players.get(playerId);
+  if (!p || game.phase !== 'lobby' || !COLORS.includes(color)) return false;
+  if ([...game.players.values()].some((q) => q !== p && q.color === color)) return false;
+  p.color = color;
+  return true;
+}
+
+// Keeps the current host while connected; otherwise the earliest-joined connected player.
+export function reassignHost(game) {
+  if (game.players.get(game.hostId)?.connected) return;
+  const connected = [...game.players.values()].filter((p) => p.connected).sort((a, b) => a.joinedAt - b.joinedAt);
+  game.hostId = connected[0]?.id ?? null;
+}
