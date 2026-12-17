@@ -5,7 +5,7 @@ import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS } from '/shared/constants.js';
 
-const INTERNAL_H = 180; // render height in pixels; the canvas is stretched with image-rendering: pixelated
+const INTERNAL_H = 270; // render height in pixels; the canvas is stretched with image-rendering: pixelated
 const VIEW_H = 22; // world units visible top to bottom
 const CAM_OFFSET = new THREE.Vector3(0, 20, 14);
 const TILT = Math.cos(Math.atan2(CAM_OFFSET.z, CAM_OFFSET.y)); // ground depth shrinks by this on screen
@@ -46,6 +46,17 @@ function textTexture(text, w = 256, h = 32, color = '#ffffff55') {
   return t;
 }
 
+function glowTexture() {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, '#ffffffff');
+  grad.addColorStop(1, '#ffffff00');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
 // Static boxes are merged per colour so the whole office is a few dozen draw calls (phones).
 function buildOffice(scene) {
   const byColor = new Map();
@@ -68,6 +79,7 @@ function buildOffice(scene) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(MAP.width, MAP.height), new THREE.MeshLambertMaterial({ color: '#2a2e44' }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(MAP.width / 2, 0, MAP.height / 2);
+  floor.receiveShadow = true;
   scene.add(floor);
   const street = new THREE.Mesh(new THREE.PlaneGeometry(16, 40), new THREE.MeshLambertMaterial({ color: '#1b1d24' }));
   street.rotation.x = -Math.PI / 2;
@@ -77,11 +89,20 @@ function buildOffice(scene) {
     box(MAP.width + 5, y, 0.4, 0.4, 3, 0, '#444444');
     box(MAP.width + 4.6, y - 0.2, 1.2, 0.8, 0.3, 3, '#ffd97a', '#ffcc55');
   }
+  const glowTex = glowTexture();
   MAP.rooms.forEach((r, i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), new THREE.MeshLambertMaterial({ color: FLOORS[r.id] }));
     m.rotation.x = -Math.PI / 2;
     m.position.set(r.x + r.w / 2, 0.002 * (i + 1), r.y + r.h / 2);
+    m.receiveShadow = true;
     scene.add(m);
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(r.w * 0.9, r.h * 0.9),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: r.id === 'server' ? '#2fae8a' : '#ffcf8a', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(r.x + r.w / 2, 0.04, r.y + r.h / 2);
+    scene.add(glow);
     if (r.id === 'entrance') return;
     const label = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(12, r.w - 1), 1.4), new THREE.MeshBasicMaterial({ map: textTexture(r.name), transparent: true }));
     label.rotation.x = -Math.PI / 2;
@@ -93,7 +114,10 @@ function buildOffice(scene) {
   const glass = [];
   for (const w of MAP.walls) {
     if (w.glass) glass.push(w);
-    else box(w.x, w.y, w.w, w.h, WALL_H, 0, '#4a5078');
+    else {
+      box(w.x, w.y, w.w, w.h, WALL_H, 0, '#4a5078');
+      box(w.x, w.y, w.w, w.h, 0.06, WALL_H, '#8a92c4');
+    }
   }
   const glassMat = new THREE.MeshLambertMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.3 });
   for (const w of glass) {
@@ -129,7 +153,9 @@ function buildOffice(scene) {
   for (const [key, geos] of byColor) {
     const [color, emissive] = key.split('|');
     const mat = new THREE.MeshLambertMaterial({ color, emissive: emissive || '#000000', emissiveIntensity: emissive ? 1 : 0 });
-    scene.add(new THREE.Mesh(mergeGeometries(geos), mat));
+    const m = new THREE.Mesh(mergeGeometries(geos), mat);
+    m.castShadow = m.receiveShadow = !emissive;
+    scene.add(m);
   }
 
   // Blinking server lights, animated each frame.
@@ -184,20 +210,41 @@ function buildOffice(scene) {
 
 function makeCharacter(color) {
   const group = new THREE.Group();
-  const mats = [];
-  const part = (w, h, d, y, c, z = 0) => {
-    const mat = new THREE.MeshLambertMaterial({ color: c, transparent: true });
-    mats.push(mat);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(0, y, z);
-    group.add(m);
+  const mats = new Map();
+  const mat = (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial({ color: c, transparent: true })).get(c);
+  const part = (parent, w, h, d, x, y, z, c) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
   };
-  part(0.7, 0.35, 0.5, 0.175, '#2a2a38'); // legs
-  part(0.9, 0.65, 0.6, 0.675, color); // shirt
-  part(0.6, 0.55, 0.55, 1.275, '#f1c27d'); // head
-  part(0.62, 0.15, 0.57, 1.6, '#2b1d14'); // hair
-  part(0.4, 0.1, 0.05, 1.3, '#111111', 0.29); // eyes, facing +z
-  return { group, mats };
+  const pivot = (x, y) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, 0);
+    group.add(g);
+    return g;
+  };
+  const limbs = [pivot(-0.17, 0.42), pivot(0.17, 0.42), pivot(-0.5, 1.0), pivot(0.5, 1.0)]; // legs then arms swing from the hip/shoulder
+  for (const leg of limbs.slice(0, 2)) {
+    part(leg, 0.28, 0.36, 0.34, 0, -0.18, 0, '#2a2a38');
+    part(leg, 0.3, 0.08, 0.44, 0, -0.38, 0.05, '#15151c'); // shoe
+  }
+  for (const arm of limbs.slice(2)) {
+    part(arm, 0.2, 0.5, 0.26, 0, -0.24, 0, color);
+    part(arm, 0.18, 0.12, 0.22, 0, -0.54, 0, '#f1c27d'); // hand
+  }
+  part(group, 0.8, 0.62, 0.56, 0, 0.73, 0, color); // shirt
+  part(group, 0.16, 0.2, 0.04, 0.16, 0.8, 0.29, '#f4f4f4'); // ID badge
+  part(group, 0.62, 0.56, 0.56, 0, 1.32, 0, '#f1c27d'); // head
+  part(group, 0.66, 0.16, 0.6, 0, 1.66, -0.02, '#2b1d14'); // hair
+  part(group, 0.66, 0.34, 0.12, 0, 1.47, -0.26, '#2b1d14');
+  part(group, 0.1, 0.12, 0.04, -0.14, 1.34, 0.29, '#111111'); // eyes, facing +z
+  part(group, 0.1, 0.12, 0.04, 0.14, 1.34, 0.29, '#111111');
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.03;
+  group.add(blob);
+  return { group, mats: [...mats.values()], limbs, blob };
 }
 
 function makeIceBlock(color) {
@@ -205,18 +252,26 @@ function makeIceBlock(color) {
   const ice = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2, 1.1), new THREE.MeshLambertMaterial({ color: '#bfeaff', transparent: true, opacity: 0.55 }));
   ice.position.y = 1;
   group.add(ice);
+  group.traverse((m) => (m.castShadow = m !== ice));
   return group;
 }
 
 export function initRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#05060f');
-  scene.add(new THREE.HemisphereLight('#aab4ff', '#20223a', 1.6));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.4);
-  sun.position.set(30, 50, 20);
-  scene.add(sun);
+  scene.add(new THREE.HemisphereLight('#aab4ff', '#20223a', 1.3));
+  const sun = new THREE.DirectionalLight('#fff4e0', 1.9);
+  const SUN_OFFSET = new THREE.Vector3(12, 30, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 80 }); // covers the visible area around the camera
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.04;
+  scene.add(sun, sun.target);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   const office = buildOffice(scene);
 
@@ -348,6 +403,8 @@ export function initRenderer(canvas) {
       const fz = Math.round(focus.y / unitsPerPixel) * unitsPerPixel;
       camera.position.set(fx + CAM_OFFSET.x, CAM_OFFSET.y, fz + CAM_OFFSET.z);
       camera.lookAt(fx, 0, fz);
+      sun.position.set(fx + SUN_OFFSET.x, SUN_OFFSET.y, fz + SUN_OFFSET.z);
+      sun.target.position.set(fx, 0, fz);
 
       // Vision: living in-round players during play see only nearby living players.
       const limited = inRound && meView.alive && view.phase === 'play';
@@ -367,11 +424,15 @@ export function initRenderer(canvas) {
         const prev = c.group.position;
         const dx = pos.x - prev.x;
         const dz = pos.y - prev.z;
+        const walking = p.alive && Math.hypot(dx, dz) > 0.01;
         if (Math.hypot(dx, dz) > 0.01) c.group.rotation.y = Math.atan2(dx, dz);
-        const bob = Math.hypot(dx, dz) > 0.01 ? Math.abs(Math.sin(now / 90)) * 0.08 : 0;
+        const swing = walking ? Math.sin(now / 90) * 0.7 : 0;
+        c.limbs.forEach((l, i) => (l.rotation.x = swing * (i === 0 || i === 3 ? 1 : -1)));
+        c.blob.visible = p.alive;
+        const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
         for (const m of c.mats) m.opacity = p.alive ? (p.connected ? 1 : 0.6) : 0.35;
-        const sp = new THREE.Vector3(pos.x, 2.1, pos.y).project(camera);
+        const sp = new THREE.Vector3(pos.x, 2.2, pos.y).project(camera);
         c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
         c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;
       }
