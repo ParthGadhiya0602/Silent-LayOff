@@ -181,7 +181,10 @@ function cctvScreen() {
 }
 
 // Everyone in the round sees when the cameras are on, like the blinking camera lights.
-const camWarning = (view) => (view.cctvWatched && !view.you.watching ? '<div class="panel camwarn">● CAMERAS ON<small>Someone is watching</small></div>' : '');
+// A red recording frame around the whole screen plus a big banner, so nobody misses it.
+const camWarning = (view) => (view.cctvWatched && !view.you.watching
+  ? '<div class="recframe"></div><div class="panel camwarn"><span class="rec">● REC</span> CAMERAS ON <small>Someone is watching the cameras</small></div>'
+  : '');
 
 function frozenScreen(you) {
   return `<div class="frozen"><div class="center"><div>
