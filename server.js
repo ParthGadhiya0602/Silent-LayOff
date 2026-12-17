@@ -1,0 +1,99 @@
+// Night Shift LAN server: serves the game files and runs the authoritative game loop over socket.io.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Server } from 'socket.io';
+import { PORT, TICK_HZ } from './shared/constants.js';
+import { createGame, addPlayer, removeSocket, setColor } from './game/state.js';
+import { startRound, setInput, tick, tryFreeze } from './game/round.js';
+import { tryReport, tryCallMeeting, castVote } from './game/meeting.js';
+import { viewFor } from './game/view.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const MOUNTS = [
+  ['/vendor/three/addons/', path.join(ROOT, 'node_modules/three/examples/jsm')],
+  ['/vendor/three/', path.join(ROOT, 'node_modules/three/build')],
+  ['/shared/', path.join(ROOT, 'shared')],
+  ['/', path.join(ROOT, 'public')],
+];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+
+// Maps a URL path to a file inside an allowed folder, or null. Blocks ../ and encoded traversal.
+export function resolveStatic(urlPath) {
+  let p;
+  try {
+    p = decodeURIComponent(urlPath.split('?')[0]);
+  } catch {
+    return null;
+  }
+  if (p === '/') p = '/index.html';
+  if (p.includes('\0')) return null;
+  const [prefix, base] = MOUNTS.find(([pre]) => p.startsWith(pre));
+  const file = path.resolve(base, '.' + p.slice(prefix.length - 1));
+  return file.startsWith(base + path.sep) ? file : null;
+}
+
+export function startServer(port = PORT) {
+  const game = createGame();
+  const server = http.createServer(async (req, res) => {
+    const file = resolveStatic(req.url);
+    const type = file && TYPES[path.extname(file)];
+    if (!type) return res.writeHead(404).end('Not found');
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(body);
+    } catch {
+      res.writeHead(404).end('Not found');
+    }
+  });
+  const io = new Server(server);
+  const playerOf = (socket) => [...game.players.values()].find((p) => p.socketId === socket.id && p.connected)?.id;
+
+  io.on('connection', (socket) => {
+    socket.on('join', (msg, ack) => {
+      const r = playerOf(socket) ? { ok: false, error: 'already-joined' } : addPlayer(game, msg?.name, socket.id, Date.now());
+      if (typeof ack === 'function') ack(r);
+    });
+    const act = (event, fn) => socket.on(event, (msg) => {
+      const id = playerOf(socket);
+      if (id) fn(id, msg, Date.now());
+    });
+    act('color', (id, msg) => setColor(game, id, msg?.color));
+    act('start', (id, _msg, now) => startRound(game, id, now));
+    act('input', (id, msg) => setInput(game, id, msg));
+    act('freeze', (id, _msg, now) => tryFreeze(game, id, now));
+    act('report', (id, _msg, now) => tryReport(game, id, now));
+    act('meeting', (id, _msg, now) => tryCallMeeting(game, id, now));
+    act('vote', (id, msg, now) => castVote(game, id, msg?.target, now));
+    socket.on('disconnect', () => removeSocket(game, socket.id));
+  });
+
+  let last = Date.now();
+  const loop = setInterval(() => {
+    const now = Date.now();
+    tick(game, now, now - last);
+    last = now;
+    for (const p of game.players.values()) {
+      if (p.connected) io.to(p.socketId).emit('state', viewFor(game, p.id, now));
+    }
+  }, 1000 / TICK_HZ);
+
+  return new Promise((resolve) => {
+    server.listen(port, () => {
+      resolve({
+        port: server.address().port,
+        close: () => new Promise((done) => { clearInterval(loop); io.close(); server.close(() => done()); }),
+      });
+    });
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { port } = await startServer();
+  const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
+  console.log('Night Shift is running. Teammates on the same wifi can open:');
+  for (const a of ips) console.log(`  http://${a.address}:${port}`);
+  console.log(`  (this laptop: http://localhost:${port})`);
+}
