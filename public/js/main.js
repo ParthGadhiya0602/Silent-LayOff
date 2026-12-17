@@ -12,7 +12,7 @@ const state = {
   view: null,
   myVote: null,
   meetingKey: 0,
-  help: !localStorage.getItem('ns-help-seen'), // open the guide for first-time players
+  help: false, // How to play guide, opened from the lobby button
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -60,7 +60,6 @@ const actions = {
   start: () => send('start'),
   help: () => {
     state.help = !state.help;
-    localStorage.setItem('ns-help-seen', '1');
     renderUI(state);
   },
   freeze: () => send('freeze'),
