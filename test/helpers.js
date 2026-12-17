@@ -1,4 +1,5 @@
 import { createGame, addPlayer } from '../game/state.js';
+import { startRound } from '../game/round.js';
 
 // Lobby with players p1..pn on sockets s1..sn; p1 joined first.
 export function lobbyWith(n, now = 0) {
@@ -9,3 +10,12 @@ export function lobbyWith(n, now = 0) {
 
 export const saboteurs = (g) => [...g.players.values()].filter((p) => p.role === 'saboteur');
 export const crew = (g) => [...g.players.values()].filter((p) => p.role === 'crew');
+
+// Started round with phase forced to 'play' (skips the reveal screen).
+export function startedGame(n, now = 0) {
+  const g = lobbyWith(n, now);
+  startRound(g, 'p1', now);
+  g.phase = 'play';
+  g.phaseEndsAt = null;
+  return g;
+}
