@@ -100,7 +100,7 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .settings { display: grid; gap: 6px; margin: 0 0 12px; }
 .setting { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .setting .muted { min-width: 120px; font-size: 12px; }
-.setting button { padding: 4px 8px; font-size: 12px; }
+.setting button { padding: 4px 8px; font-size: 12px; text-transform: none; } /* keep "25s" lowercase; uppercase "25S" read as a letter */
 .setting button.chosen { border-color: #fff; background: #3a4490; }
 
 /* Full-screen moments */
