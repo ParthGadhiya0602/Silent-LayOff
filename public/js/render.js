@@ -5,6 +5,7 @@ import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
 import { CAM_OFFSET as CAM, TILT, FEED_AREA, feedCenter, feedRects } from './cctv.js';
+import { visibleOutline, canSee } from './vision.js';
 
 const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
 const VIEW_H = 22; // world units visible top to bottom
@@ -352,16 +353,42 @@ export function initRenderer(canvas) {
     cam.position.set(x + CAM_OFFSET.x, CAM_OFFSET.y, y + CAM_OFFSET.z);
     cam.lookAt(x, 0, y);
   };
-  const gradientFor = (radius) => {
-    const rx = radius * pxPerUnit;
-    return `radial-gradient(ellipse ${rx}px ${rx * TILT}px at 50% 50%, transparent 70%, rgba(2,3,10,0.93) 100%)`;
-  };
   const office = buildOffice(scene);
 
   const tags = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'tags' }), document.getElementById('ui'));
   Object.assign(tags.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
-  const dark = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'dark' }), document.getElementById('ui'));
-  Object.assign(dark.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+  // Darkness outside your vision, cut along the walls you can't see past.
+  const dark = document.body.insertBefore(Object.assign(document.createElement('canvas'), { id: 'dark' }), document.getElementById('ui'));
+  Object.assign(dark.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+  const dctx = dark.getContext('2d');
+  let darkOn = true;
+  function drawDark(on, fx, fz, radius) {
+    if (!on) {
+      if (darkOn) dctx.clearRect(0, 0, dark.width, dark.height);
+      darkOn = false;
+      return;
+    }
+    darkOn = true;
+    dctx.setTransform(1, 0, 0, 1, 0, 0);
+    dctx.globalCompositeOperation = 'source-over';
+    dctx.clearRect(0, 0, dark.width, dark.height);
+    dctx.fillStyle = 'rgba(2,3,10,0.93)';
+    dctx.fillRect(0, 0, dark.width, dark.height);
+    // Draw in floor units: the camera looks at (fx, fz), and floor depth shrinks by TILT on screen.
+    const k = dark.width / innerWidth;
+    dctx.setTransform(pxPerUnit * k, 0, 0, pxPerUnit * TILT * k, (innerWidth / 2 - fx * pxPerUnit) * k, (innerHeight / 2 - fz * pxPerUnit * TILT) * k);
+    const pts = visibleOutline(fx, fz, radius, WALL_H);
+    dctx.beginPath();
+    dctx.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) dctx.lineTo(pts[i], pts[i + 1]);
+    dctx.closePath();
+    const g = dctx.createRadialGradient(fx, fz, 0, fx, fz, radius);
+    g.addColorStop(0.7, '#000');
+    g.addColorStop(1, '#0000');
+    dctx.globalCompositeOperation = 'destination-out';
+    dctx.fillStyle = g;
+    dctx.fill();
+  }
 
   // Room names as HTML labels, so furniture never hides them and they stay readable at any size.
   // Their layer sits above the darkness: room names are map info, not secrets, so they stay readable outside your vision.
@@ -382,6 +409,9 @@ export function initRenderer(canvas) {
     camera.bottom = -VIEW_H / 2;
     camera.updateProjectionMatrix();
     pxPerUnit = innerHeight / VIEW_H;
+    dark.width = innerWidth; // the darkness is soft-edged, so CSS-pixel resolution is plenty
+    dark.height = innerHeight;
+    darkOn = true;
   }
   // The CCTV feeds (CSS pixels, top-left origin; see cctv.js), each camera framed exactly on its sixth.
   function feeds() {
@@ -513,8 +543,8 @@ export function initRenderer(canvas) {
       // Vision: living in-round players during play see only nearby living players.
       const radius = VISION_RADIUS * (view.sabotage?.kind === 'blackout' && you.role !== 'saboteur' ? BLACKOUT_VISION : 1);
       const limited = inRound && meView.alive && view.phase === 'play';
-      dark.style.background = limited && !you.watching ? gradientFor(radius) : 'none';
-      const seen = (x, y) => !limited || you.watching || Math.hypot(x - focus.x, y - focus.y) <= radius;
+      drawDark(limited && !you.watching, fx, fz, radius);
+      const seen = (x, y) => !limited || you.watching || canSee(focus.x, focus.y, x, y, radius);
       if (!you.watching) zoomFeed = null;
       const cctv = you.watching ? feeds() : null;
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included

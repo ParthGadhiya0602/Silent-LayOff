@@ -199,10 +199,11 @@ function mapScreen(view) {
     : (view.sabotage.kind === 'blackout' ? [MAP.panels.breaker] : [MAP.panels.heatA, MAP.panels.heatB])
       .map((p) => `<circle class="fix" cx="${p.x}" cy="${p.y}" r="2"/>`).join('');
   const hatches = you.role === 'saboteur' ? MAP.hatches.map((h) => `<rect class="hatch" x="${h.x - 0.8}" y="${h.y - 0.8}" width="1.6" height="1.6"/>`).join('') : '';
-  const dot = me ? `<circle class="youring" cx="${me.x}" cy="${me.y}" r="3.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.8" fill="${me.color}"/>` : '';
+  // Always white with a YOU label: your own colour could be red, which the map uses for sabotage.
+  const dot = me ? `<g class="youpin"><circle class="youring" cx="${me.x}" cy="${me.y}" r="3.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.5"/><text x="${me.x}" y="${me.y - 4}">YOU</text></g>` : '';
   return `<div class="panel mapview">
     <div class="maphead"><b>Office map</b>
-      <span class="muted"><span class="key" style="color:${me?.color ?? '#fff'}">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> meeting table</span>
+      <span class="muted"><span class="key youkey">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> meeting table</span>
       <button data-action="map">Close <small>M</small></button></div>
     <svg viewBox="-1 -1 ${MAP.width + 2} ${MAP.height + 2}">${rooms}${rect(MAP.table, 'table')}${walls}${names}${hatches}${tasks}${fixes}${dot}</svg>
   </div>`;
