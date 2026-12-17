@@ -79,8 +79,7 @@ export function tryFreeze(game, playerId, now) {
     }
   }
   if (!target) return false;
-  target.alive = false;
-  target.dir = { x: 0, y: 0 };
+  target.alive = false; // dir kept: the victim's held key carries on as their ghost
   game.frozenBlocks.push({ playerId: target.id, x: target.x, y: target.y });
   s.freezeReadyAt = now + FREEZE_COOLDOWN_MS;
   checkWin(game, now);

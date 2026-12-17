@@ -23,6 +23,7 @@ export function addPlayer(game, rawName, socketId, now) {
   const name = typeof rawName === 'string' ? rawName.trim() : '';
   if (name.length < 1 || name.length > NAME_MAX) return { ok: false, error: 'name-invalid' };
   const id = name.toLowerCase();
+  if (id === 'skip') return { ok: false, error: 'name-reserved' }; // 'skip' is the vote-skip value
   const existing = game.players.get(id);
   if (existing) {
     if (existing.connected) return { ok: false, error: 'name-taken' };

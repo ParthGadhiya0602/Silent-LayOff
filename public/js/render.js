@@ -302,7 +302,7 @@ export function initRenderer(canvas) {
       else {
         const err = Math.hypot(me.x - local.x, me.y - local.y);
         if (err > 2) local = { x: me.x, y: me.y };
-        else if (err > 0.6) {
+        else if (err > 1.5) {
           local.x += (me.x - local.x) * 0.2;
           local.y += (me.y - local.y) * 0.2;
         }

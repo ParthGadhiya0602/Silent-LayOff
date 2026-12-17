@@ -30,7 +30,9 @@ export function resolveStatic(urlPath) {
   }
   if (p === '/') p = '/index.html';
   if (p.includes('\0')) return null;
-  const [prefix, base] = MOUNTS.find(([pre]) => p.startsWith(pre));
+  const mount = MOUNTS.find(([pre]) => p.startsWith(pre));
+  if (!mount) return null; // e.g. `OPTIONS *` or absolute-form request targets
+  const [prefix, base] = mount;
   const file = path.resolve(base, '.' + p.slice(prefix.length - 1));
   return file.startsWith(base + path.sep) ? file : null;
 }
@@ -39,10 +41,10 @@ export function startServer(port = PORT) {
   const game = createGame();
   const lan = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
   const server = http.createServer(async (req, res) => {
-    const file = resolveStatic(req.url);
-    const type = file && TYPES[path.extname(file)];
-    if (!type) return res.writeHead(404).end('Not found');
     try {
+      const file = resolveStatic(req.url ?? '');
+      const type = file && TYPES[path.extname(file)];
+      if (!type) return res.writeHead(404).end('Not found');
       const body = await readFile(file);
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(body);
     } catch {

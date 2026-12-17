@@ -14,6 +14,7 @@ const ERRORS = {
   'name-taken': 'Someone is already playing with that name.',
   'room-full': 'The office is full (10 players).',
   'already-joined': 'Already joined.',
+  'name-reserved': 'That name is reserved. Pick another.',
 };
 
 // Which buttons the local player can use right now (the server checks again).
