@@ -165,6 +165,50 @@ f('oven', 180, 62.5, 1.5, 2);
 f('shelf', 163, 66.2, 14, 1.2);
 d('plates', 165, 66.3, 10, 0.8);
 
+// Task stations: where a crew member stands to play a mini-game (game: cables | code | hold).
+const stations = [
+  { id: 'plant', room: 'reception', label: 'Water the plant', game: 'hold', x: 23, y: 4 },
+  { id: 'files', room: 'hr', label: 'File the records', game: 'code', x: 32.5, y: 4 },
+  { id: 'coffee', room: 'snacks', label: 'Brew coffee', game: 'hold', x: 45.5, y: 4 },
+  { id: 'puzzle', room: 'chill', label: 'Finish the puzzle', game: 'cables', x: 47, y: 16 },
+  { id: 'slides', room: 'waiting', label: 'Fix the slideshow', game: 'cables', x: 15.5, y: 49.5 },
+  { id: 'network', room: 'server', label: 'Patch the network', game: 'cables', x: 9.5, y: 60 },
+  { id: 'update', room: 'workstations', label: 'Update a PC', game: 'code', x: 50, y: 49 },
+  { id: 'reboot', room: 'workstations', label: 'Reboot a PC', game: 'hold', x: 116, y: 49 },
+  { id: 'suites-tv', room: 'suites', label: 'Connect the TV', game: 'cables', x: 55.8, y: 10 },
+  { id: 'khusro-tv', room: 'khusro', label: 'Connect the TV', game: 'cables', x: 92.3, y: 10 },
+  { id: 'projector', room: 'war', label: 'Set up the screen', game: 'code', x: 114, y: 2.6 },
+  { id: 'foosball', room: 'arena', label: 'Fix the foosball', game: 'hold', x: 139.5, y: 19 },
+  { id: 'meeting-tv', room: 'meeting14', label: 'Book the room', game: 'code', x: 144.5, y: 65.8 },
+  { id: 'fridge', room: 'workstations', label: 'Restock the fridge', game: 'hold', x: 127.6, y: 60.5 },
+  { id: 'dishes', room: 'kitchen', label: 'Wash the dishes', game: 'hold', x: 178.6, y: 42.2 },
+];
+// Floor hatches; a saboteur moves between hatches of the same network.
+const hatches = [
+  { id: 'h-reception', network: 'west', x: 23, y: 20 },
+  { id: 'h-server', network: 'west', x: 17, y: 66 },
+  { id: 'h-snacks', network: 'west', x: 48, y: 7 },
+  { id: 'h-suites', network: 'middle', x: 60, y: 17 },
+  { id: 'h-production', network: 'middle', x: 101, y: 64 },
+  { id: 'h-waiting', network: 'middle', x: 33, y: 30 },
+  { id: 'h-war', network: 'east', x: 130, y: 16 },
+  { id: 'h-kitchen', network: 'east', x: 170, y: 50 },
+  { id: 'h-arena', network: 'east', x: 145, y: 25 },
+];
+// Sabotage fix points: the kitchen breaker (blackout) and two server-room panels (overheat).
+const panels = {
+  breaker: { x: 161.2, y: 40 },
+  heatA: { x: 1.3, y: 60 },
+  heatB: { x: 36.5, y: 56.2 },
+};
+// The CCTV desk (front of the reception desk) and the three cameras it shows.
+const cctvDesk = { x: 14, y: 12.6 };
+const cameras = [
+  { id: 'cam-west', label: 'Walking Area west', x: 46, y: 27 },
+  { id: 'cam-east', label: 'Walking Area east', x: 125, y: 27 },
+  { id: 'cam-prod', label: 'Production', x: 85, y: 48 },
+];
+
 export const MAP = {
   width: 182.5,
   height: 68,
@@ -191,6 +235,11 @@ export const MAP = {
   decor,
   spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((x) => ({ x, y: 27 })),
   table,
+  stations,
+  hatches,
+  panels,
+  cctvDesk,
+  cameras,
   seats: [7, 11, 15, 19, 23].flatMap((y) => [{ x: 164.8, y }, { x: 175.2, y }]),
 };
 

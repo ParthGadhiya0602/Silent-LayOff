@@ -1,5 +1,5 @@
 // Every tunable number lives here. Shared by server and browser: no Node or DOM APIs.
-export const PORT = 3000;
+export const PORT = 3100;
 export const TICK_HZ = 20;
 export const PLAYER_SPEED = 8; // units per second; ~23 s to cross the office
 export const GHOST_SPEED = 9;
@@ -14,10 +14,31 @@ export const DISCUSSION_MS = 45000;
 export const VOTING_MS = 30000;
 export const EJECT_MS = 4000;
 export const END_MS = 6000;
+export const USE_RANGE = 1.8; // stations, hatches, panels and the CCTV desk
+export const TASKS_PER_PLAYER = 4;
+export const SABOTAGE_COOLDOWN_MS = 30000;
+export const BLACKOUT_MS = 45000;
+export const OVERHEAT_MS = 30000;
+export const FIX_HOLD_MS = 2000;
+export const BLACKOUT_VISION = 1 / 3; // crew vision radius multiplier during a blackout
+export const HATCH_FLAP_MS = 1000;
+export const SETTING_CHOICES = {
+  saboteurs: ['auto', 1, 2],
+  freezeCooldownMs: [15000, 25000, 35000],
+  discussionMs: [30000, 45000, 60000],
+};
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
 export const NAME_MAX = 12;
 export const COLORS = [
-  '#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231',
-  '#911eb4', '#42d4f4', '#f032e6', '#bfef45', '#fabed4',
+  "#e6194b",
+  "#3cb44b",
+  "#ffe119",
+  "#4363d8",
+  "#f58231",
+  "#911eb4",
+  "#42d4f4",
+  "#f032e6",
+  "#bfef45",
+  "#fabed4",
 ];

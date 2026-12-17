@@ -1,6 +1,6 @@
 // Players, lobby and host. Rule functions mutate `game`; they never throw on bad client input.
 import { MAP } from '../shared/map.js';
-import { COLORS, NAME_MAX, MAX_PLAYERS } from '../shared/constants.js';
+import { COLORS, NAME_MAX, MAX_PLAYERS, SETTING_CHOICES } from '../shared/constants.js';
 
 export function createGame() {
   return {
@@ -12,6 +12,10 @@ export function createGame() {
     meeting: null,
     ejected: null,
     winner: null,
+    settings: { saboteurs: 'auto', freezeCooldownMs: 25000, discussionMs: 45000 },
+    sabotage: null,
+    sabotageReadyAt: 0,
+    hatchFlaps: [],
   };
 }
 
@@ -40,6 +44,7 @@ export function addPlayer(game, rawName, socketId, now) {
     id, name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], socketId, connected: true, joinedAt: now,
     x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
     inRound: game.phase === 'lobby', role: null, alive: true, freezeReadyAt: 0, meetingCallsLeft: 0,
+    tasks: [], inTunnel: null, watching: false,
   });
   reassignHost(game);
   return { ok: true, playerId: id, reconnected: false };
@@ -62,6 +67,13 @@ export function setColor(game, playerId, color) {
   if (!p || game.phase !== 'lobby' || !COLORS.includes(color)) return false;
   if ([...game.players.values()].some((q) => q !== p && q.color === color)) return false;
   p.color = color;
+  return true;
+}
+
+export function setSettings(game, playerId, msg) {
+  const choices = SETTING_CHOICES[msg?.key];
+  if (game.phase !== 'lobby' || game.hostId !== playerId || !choices?.includes(msg.value)) return false;
+  game.settings[msg.key] = msg.value;
   return true;
 }
 

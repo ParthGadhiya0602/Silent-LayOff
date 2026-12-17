@@ -6,10 +6,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from 'socket.io';
 import { PORT, TICK_HZ } from './shared/constants.js';
-import { createGame, addPlayer, removeSocket, setColor } from './game/state.js';
+import { createGame, addPlayer, removeSocket, setColor, setSettings } from './game/state.js';
 import { startRound, setInput, tick, tryFreeze } from './game/round.js';
 import { tryReport, tryCallMeeting, castVote } from './game/meeting.js';
 import { viewFor } from './game/view.js';
+import { completeTask } from './game/tasks.js';
+import { trySabotage } from './game/sabotage.js';
+import { useHatch, nextHatch, setWatching } from './game/devices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MOUNTS = [
@@ -70,6 +73,12 @@ export function startServer(port = PORT) {
     act('report', (id, _msg, now) => tryReport(game, id, now));
     act('meeting', (id, _msg, now) => tryCallMeeting(game, id, now));
     act('vote', (id, msg, now) => castVote(game, id, msg?.target, now));
+    act('settings', (id, msg) => setSettings(game, id, msg));
+    act('task', (id, msg, now) => completeTask(game, id, msg?.station, now));
+    act('sabotage', (id, msg, now) => trySabotage(game, id, msg?.kind, now));
+    act('hatch', (id, _msg, now) => useHatch(game, id, now));
+    act('hatchNext', (id) => nextHatch(game, id));
+    act('cctv', (id, msg) => setWatching(game, id, msg?.on === true));
     socket.on('disconnect', () => removeSocket(game, socket.id));
   });
 

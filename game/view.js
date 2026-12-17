@@ -1,4 +1,9 @@
 // The per-player snapshot sent every tick. Crew never receive other players' roles.
+import { MAP } from '../shared/map.js';
+import { FIX_HOLD_MS } from '../shared/constants.js';
+import { taskTotals } from './tasks.js';
+
+const STATIONS = new Map(MAP.stations.map((s) => [s.id, s]));
 const name = (game, id) => game.players.get(id)?.name ?? null;
 
 export function viewFor(game, playerId, now) {
@@ -7,6 +12,10 @@ export function viewFor(game, playerId, now) {
   const isSab = me?.role === 'saboteur';
   const m = game.meeting;
   const votesVisible = m && (game.phase === 'eject' || game.phase === 'end');
+  const spectator = game.phase !== 'lobby' && !me?.inRound;
+  // Living crew never learn where a tunnel user is (or that anyone is in a tunnel).
+  const seesTunnels = isSab || spectator || me?.alive === false;
+  const s = game.sabotage;
   return {
     phase: game.phase,
     endsIn: game.phaseEndsAt === null ? null : Math.max(0, game.phaseEndsAt - now),
@@ -15,14 +24,24 @@ export function viewFor(game, playerId, now) {
       id: me.id,
       role: me.role,
       alive: me.alive,
-      spectator: game.phase !== 'lobby' && !me.inRound,
+      spectator,
       freezeIn: isSab ? Math.max(0, me.freezeReadyAt - now) : 0,
+      sabotageIn: isSab ? Math.max(0, game.sabotageReadyAt - now) : 0,
       meetingCallsLeft: me.meetingCallsLeft,
+      tasks: me.tasks.map((t) => ({ ...STATIONS.get(t.id), done: t.done })),
+      inTunnel: me.inTunnel,
+      watching: me.watching,
     } : null,
     partners: isSab ? all.filter((p) => p !== me && p.role === 'saboteur').map((p) => p.name) : [],
-    players: all.map((p) => ({
+    players: all.filter((p) => !p.inTunnel || p === me || seesTunnels).map((p) => ({
       id: p.id, name: p.name, color: p.color, x: p.x, y: p.y, alive: p.alive, connected: p.connected, inRound: p.inRound,
+      inTunnel: p.inTunnel ? true : undefined,
     })),
+    taskBar: taskTotals(game),
+    sabotage: s ? { kind: s.kind, endsIn: Math.max(0, s.endsAt - now), fix: Math.min(1, s.holdMs / FIX_HOLD_MS) } : null,
+    hatchFlaps: game.hatchFlaps.map((f) => f.hatchId),
+    cctvWatched: all.some((p) => p.watching),
+    settings: game.settings,
     frozenBlocks: game.frozenBlocks.map((b) => ({ ...b })),
     meeting: m ? {
       callerName: name(game, m.callerId),

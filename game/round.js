@@ -2,11 +2,14 @@
 import { MAP, SOLIDS } from '../shared/map.js';
 import { moveWithWalls } from '../shared/collision.js';
 import {
-  PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, FREEZE_RANGE, FREEZE_COOLDOWN_MS,
-  REVEAL_MS, END_MS, MIN_PLAYERS,
+  PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, FREEZE_RANGE,
+  REVEAL_MS, END_MS, MIN_PLAYERS, SABOTAGE_COOLDOWN_MS,
 } from '../shared/constants.js';
 import { reassignHost } from './state.js';
 import { meetingTick } from './meeting.js';
+import { pickTasks, taskTotals } from './tasks.js';
+import { sabotageTick } from './sabotage.js';
+import { devicesTick } from './devices.js';
 
 const all = (game) => [...game.players.values()];
 
@@ -21,16 +24,22 @@ export function startRound(game, byId, now, rng = Math.random) {
     const j = Math.floor(rng() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const sabCount = players.length >= 7 ? 2 : 1;
+  const wanted = game.settings.saboteurs;
+  // Capped so saboteurs never start level with the crew (4 players always get 1).
+  const sabCount = Math.max(1, Math.min(wanted === 'auto' ? (players.length >= 7 ? 2 : 1) : wanted, Math.floor((players.length - 1) / 2)));
   order.forEach((p, i) => {
     const spawn = MAP.spawns[i % MAP.spawns.length];
     Object.assign(p, {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
-      freezeReadyAt: now + FREEZE_COOLDOWN_MS, meetingCallsLeft: 1,
+      freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: 1,
+      tasks: pickTasks(rng), inTunnel: null, watching: false,
     });
   });
-  Object.assign(game, { frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS });
+  Object.assign(game, {
+    frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
+    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [],
+  });
   return true;
 }
 
@@ -48,7 +57,7 @@ export function tick(game, now, dtMs) {
   if (game.phase === 'lobby' || game.phase === 'play') {
     const dt = dtMs / 1000;
     for (const p of all(game)) {
-      if (!p.inRound || !p.connected || (p.dir.x === 0 && p.dir.y === 0)) continue;
+      if (!p.inRound || !p.connected || p.inTunnel || (p.dir.x === 0 && p.dir.y === 0)) continue;
       if (p.alive) {
         const n = moveWithWalls(p.x, p.y, p.dir.x * PLAYER_SPEED * dt, p.dir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
         p.x = n.x;
@@ -59,6 +68,11 @@ export function tick(game, now, dtMs) {
       }
     }
   }
+  if (game.phase === 'play') {
+    sabotageTick(game, now, dtMs);
+    devicesTick(game, now);
+    if (game.phase === 'play') checkWin(game, now); // catches disconnects shrinking the task total
+  }
   if (game.phaseEndsAt === null || now < game.phaseEndsAt) return;
   if (game.phase === 'reveal') Object.assign(game, { phase: 'play', phaseEndsAt: null });
   else if (game.phase === 'end') endRound(game);
@@ -67,7 +81,7 @@ export function tick(game, now, dtMs) {
 
 export function tryFreeze(game, playerId, now) {
   const s = game.players.get(playerId);
-  if (game.phase !== 'play' || !s || !s.inRound || !s.alive || s.role !== 'saboteur' || now < s.freezeReadyAt) return false;
+  if (game.phase !== 'play' || !s || !s.inRound || !s.alive || s.role !== 'saboteur' || s.inTunnel || now < s.freezeReadyAt) return false;
   let target = null;
   let best = FREEZE_RANGE;
   for (const p of all(game)) {
@@ -81,7 +95,8 @@ export function tryFreeze(game, playerId, now) {
   if (!target) return false;
   target.alive = false; // dir kept: the victim's held key carries on as their ghost
   game.frozenBlocks.push({ playerId: target.id, x: target.x, y: target.y });
-  s.freezeReadyAt = now + FREEZE_COOLDOWN_MS;
+  target.watching = false;
+  s.freezeReadyAt = now + game.settings.freezeCooldownMs;
   checkWin(game, now);
   return true;
 }
@@ -90,8 +105,9 @@ export function checkWin(game, now) {
   const alive = all(game).filter((p) => p.inRound && p.alive);
   const sabs = alive.filter((p) => p.role === 'saboteur').length;
   const crew = alive.length - sabs;
-  const winner = sabs === 0 ? 'crew' : sabs >= crew ? 'saboteurs' : null;
-  if (winner) Object.assign(game, { winner, phase: 'end', phaseEndsAt: now + END_MS });
+  const tasks = taskTotals(game);
+  const winner = sabs === 0 || (tasks.total > 0 && tasks.done >= tasks.total) ? 'crew' : sabs >= crew ? 'saboteurs' : null;
+  if (winner) Object.assign(game, { winner, phase: 'end', phaseEndsAt: now + END_MS, sabotage: null });
   return winner;
 }
 
@@ -99,8 +115,8 @@ export function endRound(game) {
   for (const p of all(game)) if (!p.connected) game.players.delete(p.id);
   all(game).forEach((p, i) => {
     const spawn = MAP.spawns[i % MAP.spawns.length];
-    Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 } });
+    Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 }, tasks: [], inTunnel: null, watching: false });
   });
-  Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null });
+  Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null, sabotage: null, hatchFlaps: [] });
   reassignHost(game);
 }

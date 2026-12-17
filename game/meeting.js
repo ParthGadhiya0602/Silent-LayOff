@@ -2,12 +2,12 @@
 import { MAP } from '../shared/map.js';
 import { circleRectOverlap } from '../shared/collision.js';
 import {
-  PLAYER_RADIUS, REPORT_RANGE, TABLE_RANGE, DISCUSSION_MS, VOTING_MS, EJECT_MS, FREEZE_COOLDOWN_MS,
+  PLAYER_RADIUS, REPORT_RANGE, TABLE_RANGE, VOTING_MS, EJECT_MS, SABOTAGE_COOLDOWN_MS,
 } from '../shared/constants.js';
 import { checkWin } from './round.js';
 
 const all = (game) => [...game.players.values()];
-const canAct = (game, p) => game.phase === 'play' && p && p.inRound && p.alive;
+const canAct = (game, p) => game.phase === 'play' && p && p.inRound && p.alive && !p.inTunnel;
 
 export function tryReport(game, playerId, now) {
   const p = game.players.get(playerId);
@@ -20,7 +20,7 @@ export function tryReport(game, playerId, now) {
 
 export function tryCallMeeting(game, playerId, now) {
   const p = game.players.get(playerId);
-  if (!canAct(game, p) || p.meetingCallsLeft <= 0) return false;
+  if (!canAct(game, p) || p.meetingCallsLeft <= 0 || game.sabotage) return false;
   if (!circleRectOverlap(p.x, p.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table)) return false;
   p.meetingCallsLeft -= 1;
   startMeeting(game, p.id, null, now);
@@ -29,12 +29,12 @@ export function tryCallMeeting(game, playerId, now) {
 
 export function startMeeting(game, callerId, foundId, now) {
   game.meeting = { callerId, foundId, votes: new Map() };
-  game.frozenBlocks = [];
+  Object.assign(game, { frozenBlocks: [], sabotage: null, hatchFlaps: [] }); // a meeting cancels any sabotage
   all(game).filter((p) => p.inRound).forEach((p, i) => {
     const seat = MAP.seats[i % MAP.seats.length];
-    Object.assign(p, { x: seat.x, y: seat.y, dir: { x: 0, y: 0 } });
+    Object.assign(p, { x: seat.x, y: seat.y, dir: { x: 0, y: 0 }, inTunnel: null, watching: false });
   });
-  Object.assign(game, { phase: 'discussion', phaseEndsAt: now + DISCUSSION_MS });
+  Object.assign(game, { phase: 'discussion', phaseEndsAt: now + game.settings.discussionMs });
 }
 
 export function castVote(game, voterId, target, now) {
@@ -75,7 +75,7 @@ export function meetingTick(game, now) {
   if (game.phase === 'discussion') Object.assign(game, { phase: 'voting', phaseEndsAt: now + VOTING_MS });
   else if (game.phase === 'voting') finishVoting(game, now);
   else if (game.phase === 'eject' && !checkWin(game, now)) {
-    Object.assign(game, { phase: 'play', phaseEndsAt: null, meeting: null });
-    for (const p of all(game)) if (p.role === 'saboteur') p.freezeReadyAt = now + FREEZE_COOLDOWN_MS;
+    Object.assign(game, { phase: 'play', phaseEndsAt: null, meeting: null, sabotageReadyAt: now + SABOTAGE_COOLDOWN_MS });
+    for (const p of all(game)) if (p.role === 'saboteur') p.freezeReadyAt = now + game.settings.freezeCooldownMs;
   }
 }
