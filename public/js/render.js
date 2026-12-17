@@ -1,12 +1,10 @@
-// three.js pixel renderer: a low-res 3D office scaled up with sharp pixels.
+// three.js renderer: the 3D office at full screen resolution, antialiased.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
 
-const INTERNAL_H = 270; // render height in pixels; the canvas is stretched with image-rendering: pixelated
-const CCTV_H = 540; // sharper while watching six small camera feeds
 const FEED_AREA = { w: 61, h: 34 }; // one sixth of the office: what each camera must show
 const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
 const VIEW_H = 22; // world units visible top to bottom
@@ -35,19 +33,6 @@ const DECOR = {
   monitor: [0.35, '#111111', null, '#223366'], plant: [0.5, '#2e8b3e', null], 'first-aid': [0.4, '#cc2222', 0.8],
   sink: [0.05, '#99aabb', null], plates: [0.12, '#f4f4f4', null],
 };
-
-function textTexture(text, w = 256, h = 32, color = '#ffffff55') {
-  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const g = c.getContext('2d');
-  g.fillStyle = color;
-  g.font = `bold ${h * 0.7}px monospace`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(text.toUpperCase(), w / 2, h / 2);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = t.minFilter = THREE.NearestFilter;
-  return t;
-}
 
 function glowTexture() {
   const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
@@ -106,11 +91,6 @@ function buildOffice(scene) {
     glow.rotation.x = -Math.PI / 2;
     glow.position.set(r.x + r.w / 2, 0.04, r.y + r.h / 2);
     scene.add(glow);
-    if (r.id === 'entrance') return;
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(12, r.w - 1), 1.4), new THREE.MeshBasicMaterial({ map: textTexture(r.name), transparent: true }));
-    label.rotation.x = -Math.PI / 2;
-    label.position.set(r.x + r.w / 2, 0.05, r.y + Math.min(r.h - 1.5, r.h / 2 + 2));
-    scene.add(label);
   });
 
   // Walls (glass separately, see-through).
@@ -231,7 +211,7 @@ function buildOffice(scene) {
   // Waiting-area slideshow: cycling pixel-art "photos".
   const slideCanvas = Object.assign(document.createElement('canvas'), { width: 64, height: 24 });
   const slideTex = new THREE.CanvasTexture(slideCanvas);
-  slideTex.magFilter = slideTex.minFilter = THREE.NearestFilter;
+  slideTex.magFilter = THREE.NearestFilter; // the photos are pixel art; keep their pixels crisp
   for (const s of screens) {
     // The screen hangs on a south wall facing away from the camera, so draw it as a panel tilted toward the camera.
     const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, 2.4), new THREE.MeshBasicMaterial({ map: slideTex }));
@@ -351,8 +331,8 @@ function makeIceBlock(color) {
 }
 
 export function initRenderer(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-  renderer.setPixelRatio(1);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // sharp on phones without rendering 9× the pixels
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -369,7 +349,6 @@ export function initRenderer(canvas) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   const feedCams = MAP.cameras.map(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200));
   let zoomFeed = null; // index of the feed shown full screen, or null for the 3×2 grid
-  let internalH = INTERNAL_H;
   const aim = (cam, x, y) => {
     cam.position.set(x + CAM_OFFSET.x, CAM_OFFSET.y, y + CAM_OFFSET.z);
     cam.lookAt(x, 0, y);
@@ -385,19 +364,25 @@ export function initRenderer(canvas) {
   const dark = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'dark' }), document.getElementById('ui'));
   Object.assign(dark.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
 
+  // Room names as HTML labels, so furniture never hides them and they stay readable at any size.
+  // Their layer sits above the darkness: room names are map info, not secrets, so they stay readable outside your vision.
+  const roomLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'roomtags' }), document.getElementById('ui'));
+  Object.assign(roomLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+  const roomTags = MAP.rooms.filter((r) => r.id !== 'entrance').map((r) => {
+    const el = roomLayer.appendChild(Object.assign(document.createElement('div'), { className: 'roomtag', textContent: r.name }));
+    return { el, at: new THREE.Vector3(r.x + r.w / 2, 0, r.y + r.h / 2) };
+  });
+
   let pxPerUnit = 1;
-  let unitsPerPixel = 1;
   function resize() {
     const aspect = innerWidth / innerHeight;
-    const w = Math.round(internalH * aspect);
-    renderer.setSize(w, internalH, false);
+    renderer.setSize(innerWidth, innerHeight, false);
     camera.left = (-VIEW_H * aspect) / 2;
     camera.right = (VIEW_H * aspect) / 2;
     camera.top = VIEW_H / 2;
     camera.bottom = -VIEW_H / 2;
     camera.updateProjectionMatrix();
     pxPerUnit = innerHeight / VIEW_H;
-    unitsPerPixel = VIEW_H / internalH;
   }
   // The CCTV feeds as rectangles in drawing-buffer pixels (GL origin bottom-left), each camera framed on its sixth.
   function feeds() {
@@ -526,11 +511,11 @@ export function initRenderer(canvas) {
         const target = list.length ? list[spectateIdx % list.length] : null;
         focus = target ? interpolated(target.id, now) ?? target : { x: MAP.width / 2, y: MAP.height / 2 };
       }
-      // Snap the camera to the pixel grid so the scene doesn't shimmer.
-      const fx = Math.round(focus.x / unitsPerPixel) * unitsPerPixel;
-      const fz = Math.round(focus.y / unitsPerPixel) * unitsPerPixel;
+      const fx = focus.x;
+      const fz = focus.y;
       camera.position.set(fx + CAM_OFFSET.x, CAM_OFFSET.y, fz + CAM_OFFSET.z);
       camera.lookAt(fx, 0, fz);
+      camera.updateMatrixWorld();
       sun.position.set(fx + SUN_OFFSET.x, SUN_OFFSET.y, fz + SUN_OFFSET.z);
       sun.target.position.set(fx, 0, fz);
 
@@ -539,15 +524,35 @@ export function initRenderer(canvas) {
       const limited = inRound && meView.alive && view.phase === 'play';
       dark.style.background = limited && !you.watching ? gradientFor(radius) : 'none';
       const seen = (x, y) => !limited || you.watching || Math.hypot(x - focus.x, y - focus.y) <= radius;
-      // CCTV needs more pixels for six small feeds; switch resolution when watching starts or stops.
-      const wantH = you.watching ? CCTV_H : INTERNAL_H;
-      if (wantH !== internalH) {
-        internalH = wantH;
-        resize();
-      }
       if (!you.watching) zoomFeed = null;
       const cctv = you.watching ? feeds() : null;
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included
+      // Screen position (CSS px) of a world point: in the main view, or in whichever CCTV feed shows it.
+      const screenAt = (v) => {
+        if (!cctv) {
+          const sp = v.clone().project(camera);
+          return Math.abs(sp.x) <= 1.1 && Math.abs(sp.y) <= 1.1 ? { x: ((sp.x + 1) / 2) * innerWidth, y: ((1 - sp.y) / 2) * innerHeight } : null;
+        }
+        for (const f of cctv.list) {
+          const sp = v.clone().project(f.cam);
+          if (Math.abs(sp.x) > 1 || Math.abs(sp.y) > 1) continue;
+          return {
+            x: (f.x + ((sp.x + 1) / 2) * f.w) * (innerWidth / cctv.size.x),
+            y: (cctv.size.y - f.y - f.h + ((1 - sp.y) / 2) * f.h) * (innerHeight / cctv.size.y),
+          };
+        }
+        return null;
+      };
+      const place = (el, v) => {
+        const at = screenAt(v);
+        el.style.display = at ? '' : 'none';
+        if (at) {
+          el.style.left = `${at.x}px`;
+          el.style.top = `${at.y}px`;
+        }
+      };
+      roomLayer.classList.toggle('small', !!cctv && zoomFeed === null);
+      for (const t of roomTags) place(t.el, t.at);
 
       const live = new Set();
       for (const p of roundPlayers()) {
@@ -571,23 +576,7 @@ export function initRenderer(canvas) {
         const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
         for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.45;
-        const head = new THREE.Vector3(pos.x, 2.2, pos.y);
-        if (!cctv) {
-          const sp = head.clone().project(camera);
-          c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
-          c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;
-        } else {
-          // Put the name over whichever camera feed shows this player.
-          const hit = cctv.list.map((f) => ({ f, sp: head.clone().project(f.cam) })).find(({ sp }) => Math.abs(sp.x) <= 1 && Math.abs(sp.y) <= 1);
-          c.tag.style.display = hit ? '' : 'none';
-          if (hit) {
-            const { f, sp } = hit;
-            const sx = innerWidth / cctv.size.x;
-            const sy = innerHeight / cctv.size.y;
-            c.tag.style.left = `${(f.x + ((sp.x + 1) / 2) * f.w) * sx}px`;
-            c.tag.style.top = `${(cctv.size.y - f.y - f.h + ((1 - sp.y) / 2) * f.h) * sy}px`;
-          }
-        }
+        place(c.tag, new THREE.Vector3(pos.x, 2.2, pos.y));
       }
       for (const [id, c] of chars) {
         if (live.has(id)) continue;

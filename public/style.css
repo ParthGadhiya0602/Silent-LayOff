@@ -12,7 +12,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
-#game { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: block; }
+#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+.roomtag { position: absolute; transform: translate(-50%, -50%); font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
+#roomtags.small .roomtag { font-size: 9px; letter-spacing: 1px; padding: 1px 5px; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui .panel, #ui button, #ui input, #ui .clickable { pointer-events: auto; }
 button { font: inherit; color: var(--text); background: #232a5c; border: 3px solid var(--line); padding: 10px 16px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 0 #0006; }
