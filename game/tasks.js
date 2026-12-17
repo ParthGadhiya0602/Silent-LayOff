@@ -1,15 +1,15 @@
 // Crew tasks: random stations per player, completion checks, and the shared task bar.
 import { MAP } from '../shared/map.js';
-import { USE_RANGE, TASKS_PER_PLAYER } from '../shared/constants.js';
+import { USE_RANGE, tasksPerPlayer } from '../shared/constants.js';
 import { checkWin } from './round.js';
 
-export function pickTasks(rng = Math.random) {
+export function pickTasks(players, rng = Math.random) {
   const ids = MAP.stations.map((s) => s.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return ids.slice(0, TASKS_PER_PLAYER).map((id) => ({ id, done: false }));
+  return ids.slice(0, tasksPerPlayer(players)).map((id) => ({ id, done: false }));
 }
 
 // A disconnected crew member's unfinished tasks drop out of the total, so they never block a task win.

@@ -201,12 +201,16 @@ const panels = {
   heatA: { x: 1.3, y: 60 },
   heatB: { x: 36.5, y: 56.2 },
 };
-// The CCTV desk (front of the reception desk) and the three cameras it shows.
+// The CCTV desk (front of the reception desk). Six cameras each watch one sixth of the office,
+// so together the feeds cover the whole floor; `mount` is where the camera hangs on a wall.
 const cctvDesk = { x: 14, y: 12.6 };
 const cameras = [
-  { id: 'cam-west', label: 'Walking Area west', x: 46, y: 27 },
-  { id: 'cam-east', label: 'Walking Area east', x: 125, y: 27 },
-  { id: 'cam-prod', label: 'Production', x: 85, y: 48 },
+  { id: 'cam-1', label: 'Reception · HR · Snacks', x: 30.4, y: 17, mount: { x: 25.6, y: 12 } },
+  { id: 'cam-2', label: 'Suites · Khusro · War', x: 91.25, y: 17, mount: { x: 100, y: 20.6 } },
+  { id: 'cam-3', label: 'Arena', x: 152.1, y: 15, mount: { x: 134.6, y: 4 } },
+  { id: 'cam-4', label: 'Waiting · Server', x: 30.4, y: 51, mount: { x: 38.6, y: 46 } },
+  { id: 'cam-5', label: 'Production', x: 91.25, y: 51, mount: { x: 100, y: 67.6 } },
+  { id: 'cam-6', label: 'Meeting Room · Kitchen', x: 152.1, y: 51, mount: { x: 181.9, y: 66 } },
 ];
 
 export const MAP = {
@@ -233,14 +237,18 @@ export const MAP = {
   doors,
   furniture,
   decor,
-  spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((x) => ({ x, y: 27 })),
+  spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 56].map((x) => ({ x, y: 27 })),
   table,
   stations,
   hatches,
   panels,
   cctvDesk,
   cameras,
-  seats: [7, 11, 15, 19, 23].flatMap((y) => [{ x: 164.8, y }, { x: 175.2, y }]),
+  // 10 seats beside the chairs, 2 at the table ends, 3 in a second row for big games.
+  seats: [
+    ...[7, 11, 15, 19, 23].flatMap((y) => [{ x: 164.8, y }, { x: 175.2, y }]),
+    { x: 170, y: 2.8 }, { x: 170, y: 26.2 }, { x: 163.4, y: 9 }, { x: 163.4, y: 13 }, { x: 163.4, y: 17 },
+  ],
 };
 
 // Everything that blocks movement.

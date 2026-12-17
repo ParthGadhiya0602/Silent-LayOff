@@ -15,7 +15,8 @@ export const VOTING_MS = 30000;
 export const EJECT_MS = 4000;
 export const END_MS = 6000;
 export const USE_RANGE = 1.8; // stations, hatches, panels and the CCTV desk
-export const TASKS_PER_PLAYER = 4;
+// Fewer tasks each in bigger games, so the task bar fills in about the same time.
+export const tasksPerPlayer = (players) => (players <= 5 ? 4 : players <= 8 ? 3 : 2);
 export const SABOTAGE_COOLDOWN_MS = 30000;
 export const BLACKOUT_MS = 45000;
 export const OVERHEAT_MS = 30000;
@@ -24,12 +25,12 @@ export const BLACKOUT_VISION = 1 / 3; // crew vision radius multiplier during a 
 export const HATCH_FLAP_MS = 1000;
 export const FREEZE_STUN_MS = 2500; // the freeze screen; the new ghost can't move until it ends
 export const SETTING_CHOICES = {
-  saboteurs: ['auto', 1, 2],
+  saboteurs: ['auto', 1, 2, 3],
   freezeCooldownMs: [15000, 25000, 35000],
   discussionMs: [30000, 45000, 60000],
 };
 export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 10;
+export const MAX_PLAYERS = 15;
 export const NAME_MAX = 12;
 export const COLORS = [
   "#e6194b",
@@ -42,4 +43,9 @@ export const COLORS = [
   "#f032e6",
   "#bfef45",
   "#fabed4",
+  "#9a6324",
+  "#aaffc3",
+  "#808000",
+  "#f5f5f5",
+  "#7f7f9f",
 ];

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, addPlayer, removeSocket, setColor } from '../game/state.js';
-import { COLORS } from '../shared/constants.js';
+import { COLORS, MAX_PLAYERS } from '../shared/constants.js';
 import { lobbyWith } from './helpers.js';
 
 test('first player is host', () => { const g = lobbyWith(1); assert.equal(g.hostId, 'p1'); });
@@ -20,12 +20,12 @@ test('same name while connected is rejected', () => {
   assert.equal(addPlayer(g, 'P1', 'other', 1).error, 'name-taken');
 });
 
-test('11th player rejected', () => { assert.equal(addPlayer(lobbyWith(10), 'z', 'sz', 0).error, 'room-full'); });
+test('player over the limit rejected', () => { assert.equal(addPlayer(lobbyWith(MAX_PLAYERS), 'z', 'sz', 0).error, 'room-full'); });
 
 test('new players get distinct colours and a spawn point', () => {
-  const g = lobbyWith(10);
+  const g = lobbyWith(MAX_PLAYERS);
   const colours = new Set([...g.players.values()].map((p) => p.color));
-  assert.equal(colours.size, 10);
+  assert.equal(colours.size, MAX_PLAYERS);
   for (const p of g.players.values()) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
 

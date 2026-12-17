@@ -26,14 +26,14 @@ export function startRound(game, byId, now, rng = Math.random) {
   }
   const wanted = game.settings.saboteurs;
   // Capped so saboteurs never start level with the crew (4 players always get 1).
-  const sabCount = Math.max(1, Math.min(wanted === 'auto' ? (players.length >= 7 ? 2 : 1) : wanted, Math.floor((players.length - 1) / 2)));
+  const sabCount = Math.max(1, Math.min(wanted === 'auto' ? (players.length >= 11 ? 3 : players.length >= 7 ? 2 : 1) : wanted, Math.floor((players.length - 1) / 2)));
   order.forEach((p, i) => {
     const spawn = MAP.spawns[i % MAP.spawns.length];
     Object.assign(p, {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
       freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: 1,
-      tasks: pickTasks(rng), inTunnel: null, watching: false,
+      tasks: pickTasks(players.length, rng), inTunnel: null, watching: false,
     });
   });
   Object.assign(game, {

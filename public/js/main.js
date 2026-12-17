@@ -16,6 +16,7 @@ const state = {
   meetingKey: 0,
   help: false, // How to play guide, opened from the lobby button
   task: null, // the open mini-game
+  camZoom: null, // CCTV feed shown full screen
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -69,6 +70,7 @@ socket.on('state', (view) => {
   playCues(prev, view);
   // Moving away from the station (or the round moving on) closes the mini-game without credit.
   const p = me(view);
+  if (!view.you?.watching) state.camZoom = null;
   if (state.task && (view.phase !== 'play' || !p || Math.hypot(p.x - state.task.x, p.y - state.task.y) > USE_RANGE + 0.5)) state.task = null;
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
@@ -131,7 +133,15 @@ const actions = {
   hatchNext: () => send('hatchNext'),
   ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
-  cctvOff: () => send('cctv', { on: false }),
+  cctvOff: () => {
+    send('cctv', { on: false });
+    state.camZoom = null;
+  },
+  camZoom: (i) => {
+    state.camZoom = state.camZoom === null ? Number(i) : null;
+    renderer.toggleFeed(Number(i));
+    renderUI(state);
+  },
   setting: (arg) => {
     const [key, raw] = arg.split('|');
     send('settings', { key, value: raw === 'auto' ? raw : Number(raw) });

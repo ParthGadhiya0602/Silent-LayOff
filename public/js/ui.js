@@ -59,11 +59,11 @@ function joinScreen(state) {
 
 const helpGuide = (settings) => `<div class="panel help">
   <h2>How to play</h2>
-  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Saboteur</b> (two with 7+ players), and saboteurs know each other.</p>
+  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Saboteur</b> (two with 7+ players, three with 11+), and saboteurs know each other.</p>
   <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
   <p><b class="sab">Saboteur:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
   <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = saboteurs win.</p>
-  <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch three cameras. A red light on the cameras blinks while someone is watching.</p>
+  <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
   <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
   <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
   <p><b>Winning.</b> Crew win when the task bar is full or every saboteur is ejected. Saboteurs win when they equal the crew left, or when the servers overheat.</p>
@@ -173,11 +173,15 @@ function taskScreen(task) {
   </div></div>`;
 }
 
-function cctvScreen() {
-  const label = (text, pos) => `<div class="camlabel" style="${pos}">● ${esc(text)}</div>`;
-  return label(MAP.cameras[0].label, 'left:8px;top:8px') + label(MAP.cameras[1].label, 'left:calc(50% + 8px);top:8px')
-    + label(MAP.cameras[2].label, 'left:8px;top:calc(50% + 8px)') + label('You', 'left:calc(50% + 8px);top:calc(50% + 8px)')
-    + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
+// Six feeds in a 3×2 grid (tap one to enlarge it), matching renderer feeds().
+function cctvScreen(state) {
+  const cams = MAP.cameras;
+  const label = (i, pos) => `<button class="camlabel" style="${pos}" data-action="camZoom" data-arg="${i}">● ${esc(cams[i].label)}</button>`;
+  const grid = state.camZoom === null
+    ? cams.map((c, i) => label(i, `left:calc(${(i % 3) * 33.333}% + 8px);top:calc(${i < 3 ? 0 : 50}% + 8px)`)).join('')
+      + '<div class="camlines"></div>'
+    : label(state.camZoom, 'left:8px;top:8px') + '<div class="camhint">Tap the camera name to go back to all cameras</div>';
+  return grid + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
 }
 
 // Everyone in the round sees when the cameras are on, like the blinking camera lights.
@@ -196,7 +200,7 @@ function frozenScreen(you) {
 function hud(view, state) {
   const you = view.you;
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
-  if (you.watching) return cctvScreen() + sabotageAlert(view);
+  if (you.watching) return cctvScreen(state) + sabotageAlert(view);
   if (state.task) return taskScreen(state.task) + sabotageAlert(view) + camWarning(view);
   if (you.stunnedIn > 0) return frozenScreen(you);
   const sab = you.role === 'saboteur';

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAP, SOLIDS } from '../shared/map.js';
 import { circleRectOverlap } from '../shared/collision.js';
-import { PLAYER_RADIUS } from '../shared/constants.js';
+import { PLAYER_RADIUS, MAX_PLAYERS } from '../shared/constants.js';
 
 const ROOM_IDS = ['entrance', 'reception', 'hr', 'waiting', 'snacks', 'chill', 'walking', 'workstations',
   'server', 'suites', 'khusro', 'war', 'arena', 'meeting14', 'kitchen'];
@@ -17,9 +17,9 @@ test('size 182.5 × 68 and all 15 room ids present', () => {
   assert.deepEqual(MAP.rooms.map((r) => r.id).sort(), [...ROOM_IDS].sort());
 });
 
-test('10 spawns and 10 seats inside the map', () => {
-  assert.equal(MAP.spawns.length, 10);
-  assert.equal(MAP.seats.length, 10);
+test('a spawn and a seat for every player, inside the map', () => {
+  assert.equal(MAP.spawns.length, MAX_PLAYERS);
+  assert.equal(MAP.seats.length, MAX_PLAYERS);
   const bounds = { x: 0, y: 0, w: MAP.width, h: MAP.height };
   for (const p of [...MAP.spawns, ...MAP.seats]) assert.ok(inside(p, bounds), JSON.stringify(p));
 });

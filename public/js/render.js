@@ -6,6 +6,9 @@ import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
 
 const INTERNAL_H = 270; // render height in pixels; the canvas is stretched with image-rendering: pixelated
+const CCTV_H = 540; // sharper while watching six small camera feeds
+const FEED_AREA = { w: 61, h: 34 }; // one sixth of the office: what each camera must show
+const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
 const VIEW_H = 22; // world units visible top to bottom
 const CAM_OFFSET = new THREE.Vector3(0, 20, 14);
 const TILT = Math.cos(Math.atan2(CAM_OFFSET.z, CAM_OFFSET.y)); // ground depth shrinks by this on screen
@@ -186,7 +189,7 @@ function buildOffice(scene) {
 
   // Wall panels for the sabotage fixes, each with a warning light.
   const light = (x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: '#330808' }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: IDLE_LIGHT }));
     m.position.set(x, y, z);
     scene.add(m);
     return m;
@@ -196,11 +199,12 @@ function buildOffice(scene) {
   box(35.9, 54.2, 1.2, 0.3, 0.9, 0.6, '#8a8f9c'); // server panel B (top wall)
   const panelLights = { breaker: light(160.45, 1.65, 40), heatA: light(0.45, 1.65, 60), heatB: light(36.5, 1.65, 54.45) };
 
-  // Ceiling cameras watched from the CCTV desk.
-  const camLights = MAP.cameras.map((c) => {
-    box(c.x - 0.3, c.y - 0.2, 0.6, 0.4, 0.35, 2.3, '#22252f');
-    const l = light(c.x, 2.8, c.y + 0.25);
-    l.scale.setScalar(2.2); // big enough to spot from across the room when it blinks
+  // Wall cameras watched from the CCTV desk: a body with a lens, and a light that blinks red while watched.
+  const camLights = MAP.cameras.map(({ mount: m }) => {
+    box(m.x - 0.45, m.y - 0.3, 0.9, 0.6, 0.45, 1.75, '#d8dbe4');
+    box(m.x - 0.18, m.y + 0.3, 0.36, 0.25, 0.3, 1.82, '#22252f'); // lens
+    const l = light(m.x + 0.3, 2.3, m.y);
+    l.scale.setScalar(1.8); // big enough to spot from across the room when it blinks
     return l;
   });
 
@@ -272,11 +276,11 @@ function buildOffice(scene) {
       for (const [k, m] of Object.entries(fixRings)) {
         m.visible = (k === 'breaker') === (sab === 'blackout') && !!sab;
         m.material.opacity = pulse;
-        panelLights[k].material.color.set(m.visible && on ? '#ff2233' : '#330808');
+        panelLights[k].material.color.set(m.visible && on ? '#ff2233' : IDLE_LIGHT);
       }
       cctvRing.visible = playing;
       cctvRing.material.opacity = 0.5;
-      for (const l of camLights) l.material.color.set(playing && view.cctvWatched && on ? '#ff2222' : '#330808');
+      for (const l of camLights) l.material.color.set(playing && view.cctvWatched && on ? '#ff2222' : IDLE_LIGHT);
     },
   };
 }
@@ -363,7 +367,9 @@ export function initRenderer(canvas) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-  const cctvCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  const feedCams = MAP.cameras.map(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200));
+  let zoomFeed = null; // index of the feed shown full screen, or null for the 3×2 grid
+  let internalH = INTERNAL_H;
   const aim = (cam, x, y) => {
     cam.position.set(x + CAM_OFFSET.x, CAM_OFFSET.y, y + CAM_OFFSET.z);
     cam.lookAt(x, 0, y);
@@ -383,17 +389,37 @@ export function initRenderer(canvas) {
   let unitsPerPixel = 1;
   function resize() {
     const aspect = innerWidth / innerHeight;
-    const w = Math.round(INTERNAL_H * aspect);
-    renderer.setSize(w, INTERNAL_H, false);
+    const w = Math.round(internalH * aspect);
+    renderer.setSize(w, internalH, false);
     camera.left = (-VIEW_H * aspect) / 2;
     camera.right = (VIEW_H * aspect) / 2;
     camera.top = VIEW_H / 2;
     camera.bottom = -VIEW_H / 2;
     camera.updateProjectionMatrix();
     pxPerUnit = innerHeight / VIEW_H;
-    unitsPerPixel = VIEW_H / INTERNAL_H;
-    for (const k of ['left', 'right', 'top', 'bottom']) cctvCam[k] = camera[k];
-    cctvCam.updateProjectionMatrix();
+    unitsPerPixel = VIEW_H / internalH;
+  }
+  // The CCTV feeds as rectangles in drawing-buffer pixels (GL origin bottom-left), each camera framed on its sixth.
+  function feeds() {
+    const size = renderer.getSize(new THREE.Vector2());
+    const list = zoomFeed === null
+      ? MAP.cameras.map((c, i) => {
+        const w = Math.floor(size.x / 3);
+        const h = Math.floor(size.y / 2);
+        return { i, x: (i % 3) * w, y: i < 3 ? h : 0, w, h };
+      })
+      : [{ i: zoomFeed, x: 0, y: 0, w: size.x, h: size.y }];
+    for (const f of list) {
+      const cam = feedCams[f.i];
+      const aspect = f.w / f.h;
+      const viewH = Math.max(FEED_AREA.w / aspect, FEED_AREA.h * TILT);
+      Object.assign(cam, { left: (-viewH * aspect) / 2, right: (viewH * aspect) / 2, top: viewH / 2, bottom: -viewH / 2 });
+      cam.updateProjectionMatrix();
+      aim(cam, MAP.cameras[f.i].x, MAP.cameras[f.i].y);
+      cam.updateMatrixWorld();
+      f.cam = cam;
+    }
+    return { size, list };
   }
   addEventListener('resize', resize);
   resize();
@@ -465,6 +491,9 @@ export function initRenderer(canvas) {
     setLocalDir(dir) {
       localDir = dir;
     },
+    toggleFeed(i) {
+      zoomFeed = zoomFeed === null ? i : null;
+    },
     cycleSpectateTarget() {
       spectateIdx += 1;
     },
@@ -509,8 +538,15 @@ export function initRenderer(canvas) {
       const radius = VISION_RADIUS * (view.sabotage?.kind === 'blackout' && you.role !== 'saboteur' ? BLACKOUT_VISION : 1);
       const limited = inRound && meView.alive && view.phase === 'play';
       dark.style.background = limited && !you.watching ? gradientFor(radius) : 'none';
-      const seen = (x, y) => !limited || Math.hypot(x - focus.x, y - focus.y) <= radius ||
-        (you.watching && MAP.cameras.some((c) => Math.hypot(x - c.x, y - c.y) <= 12));
+      const seen = (x, y) => !limited || you.watching || Math.hypot(x - focus.x, y - focus.y) <= radius;
+      // CCTV needs more pixels for six small feeds; switch resolution when watching starts or stops.
+      const wantH = you.watching ? CCTV_H : INTERNAL_H;
+      if (wantH !== internalH) {
+        internalH = wantH;
+        resize();
+      }
+      if (!you.watching) zoomFeed = null;
+      const cctv = you.watching ? feeds() : null;
       const hideGhosts = inRound && meView.alive; // the living never see ghosts, meetings included
 
       const live = new Set();
@@ -521,7 +557,7 @@ export function initRenderer(canvas) {
         const partnerInTunnel = p.inTunnel && you.role === 'saboteur' && p.id !== you.id;
         const visible = (!p.inTunnel || partnerInTunnel) && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
         c.group.visible = visible;
-        c.tag.style.display = visible && !you.watching ? '' : 'none';
+        c.tag.style.display = visible ? '' : 'none';
         if (!visible) continue;
         const prev = c.group.position;
         const dx = pos.x - prev.x;
@@ -535,9 +571,23 @@ export function initRenderer(canvas) {
         const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
         for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.45;
-        const sp = new THREE.Vector3(pos.x, 2.2, pos.y).project(camera);
-        c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
-        c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;
+        const head = new THREE.Vector3(pos.x, 2.2, pos.y);
+        if (!cctv) {
+          const sp = head.clone().project(camera);
+          c.tag.style.left = `${((sp.x + 1) / 2) * innerWidth}px`;
+          c.tag.style.top = `${((1 - sp.y) / 2) * innerHeight}px`;
+        } else {
+          // Put the name over whichever camera feed shows this player.
+          const hit = cctv.list.map((f) => ({ f, sp: head.clone().project(f.cam) })).find(({ sp }) => Math.abs(sp.x) <= 1 && Math.abs(sp.y) <= 1);
+          c.tag.style.display = hit ? '' : 'none';
+          if (hit) {
+            const { f, sp } = hit;
+            const sx = innerWidth / cctv.size.x;
+            const sy = innerHeight / cctv.size.y;
+            c.tag.style.left = `${(f.x + ((sp.x + 1) / 2) * f.w) * sx}px`;
+            c.tag.style.top = `${(cctv.size.y - f.y - f.h + ((1 - sp.y) / 2) * f.h) * sy}px`;
+          }
+        }
       }
       for (const [id, c] of chars) {
         if (live.has(id)) continue;
@@ -566,24 +616,15 @@ export function initRenderer(canvas) {
         ices.delete(id);
       }
 
-      if (you.watching) {
-        // CCTV: three camera feeds plus your own surroundings bottom-right (GL viewports start bottom-left).
-        const size = renderer.getSize(new THREE.Vector2());
-        const w = Math.floor(size.x / 2);
-        const h = Math.floor(size.y / 2);
+      if (cctv) {
         renderer.setScissorTest(true);
-        const quad = (x, y, cam) => {
-          renderer.setViewport(x, y, w, h);
-          renderer.setScissor(x, y, w, h);
-          renderer.render(scene, cam);
-        };
-        [[0, h], [w, h], [0, 0]].forEach(([x, y], i) => {
-          aim(cctvCam, MAP.cameras[i].x, MAP.cameras[i].y);
-          quad(x, y, cctvCam);
-        });
-        quad(w, 0, camera);
+        for (const f of cctv.list) {
+          renderer.setViewport(f.x, f.y, f.w, f.h);
+          renderer.setScissor(f.x, f.y, f.w, f.h);
+          renderer.render(scene, f.cam);
+        }
         renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, size.x, size.y);
+        renderer.setViewport(0, 0, cctv.size.x, cctv.size.y);
       } else renderer.render(scene, camera);
     },
   };
