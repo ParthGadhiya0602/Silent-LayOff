@@ -59,20 +59,20 @@ function joinScreen(state) {
 
 const helpGuide = (settings) => `<div class="panel help">
   <h2>How to play</h2>
-  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Saboteur</b> (two with 7+ players, three with 11+), and saboteurs know each other.</p>
+  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Imposter</b> (two with 7+ players, three with 11+), and imposters know each other.</p>
   <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
-  <p><b class="sab">Saboteur:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
-  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = saboteurs win.</p>
+  <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
+  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
   <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one.</p>
   <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
-  <p><b>Winning.</b> Crew win when the task bar is full or every saboteur is ejected. Saboteurs win when they equal the crew left, or when the servers overheat.</p>
+  <p><b>Winning.</b> Crew win when the task bar is full or every imposter is ejected. Imposters win when they equal the crew left, or when the servers overheat.</p>
   <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
   <button data-action="help">Got it</button>
 </div>`;
 
 const SETTING_LABELS = {
-  saboteurs: ['Saboteurs', (v) => (v === 'auto' ? 'Auto' : v)],
+  saboteurs: ['Imposters', (v) => (v === 'auto' ? 'Auto' : v)],
   freezeCooldownMs: ['Freeze cooldown', (v) => `${v / 1000}s`],
   discussionMs: ['Discussion', (v) => `${v / 1000}s`],
 };
@@ -115,10 +115,10 @@ function reveal(view) {
   const sab = view.you.role === 'saboteur';
   return `<div class="center"><div class="reveal">
     <div class="muted">You are</div>
-    <div class="role ${sab ? 'saboteur' : 'crew'}">${sab ? 'SABOTEUR' : 'CREW'}</div>
+    <div class="role ${sab ? 'saboteur' : 'crew'}">${sab ? 'IMPOSTER' : 'CREW'}</div>
     <div class="muted">${sab
       ? (view.partners.length ? `Partner: ${esc(view.partners.join(', '))}` : 'Freeze the crew. Don\'t get caught.')
-      : 'Do your tasks and find the saboteur before the whole shift is frozen.'}</div>
+      : 'Do your tasks and find the imposter before the whole shift is frozen.'}</div>
   </div></div>`;
 }
 
@@ -207,7 +207,7 @@ function hud(view, state) {
   const can = abilities(view);
   const badge = !you.alive
     ? `<div class="panel badge">GHOST<small>You're frozen. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
-    : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'SABOTEUR' : 'CREW'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
+    : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'IMPOSTER' : 'CREW'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
   const use = can.use;
   const sabButtons = sab ? `
       <div class="row">
@@ -249,7 +249,7 @@ function meetingScreen(view, state) {
     : you.spectator ? 'Spectators watch the vote.'
     : !you.alive ? "Ghosts can't vote."
     : m.votedIds.includes(you.id) ? 'Vote cast. Waiting for the others…'
-    : 'Tap who you think the saboteur is, or Skip.';
+    : 'Tap who you think the imposter is, or Skip.';
   return `<div class="center"><div class="panel meeting">
     <div class="alarm">NIGHT SHIFT MEETING</div>
     <h2 style="text-align:center">${head}</h2>
@@ -269,7 +269,7 @@ function stars() {
 function ejectScreen(view, state) {
   const e = view.ejected;
   const who = e?.name ? view.players.find((p) => p.name === e.name) : null;
-  const text = !e?.name ? 'No one was ejected.' : `${esc(e.name)} was ${e.wasSaboteur ? 'the saboteur' : 'crew'}.`;
+  const text = !e?.name ? 'No one was ejected.' : `${esc(e.name)} was ${e.wasSaboteur ? 'the imposter' : 'crew'}.`;
   const counts = new Map();
   for (const [, t] of view.meeting?.votes ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
   const tally = [...counts].map(([t, n]) => `${t === 'skip' ? 'Skip' : esc(view.players.find((p) => p.id === t)?.name ?? t)}: ${n}`).join(' · ');
@@ -283,8 +283,8 @@ function ejectScreen(view, state) {
 function endScreen(view) {
   const crewWin = view.winner === 'crew';
   return `<div class="center"><div class="panel reveal">
-    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'CREW WIN' : 'SABOTEURS WIN'}</div>
-    <h2>Saboteur${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
+    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'CREW WIN' : 'IMPOSTERS WIN'}</div>
+    <h2>Imposter${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
     <div class="muted">Back to the lobby in ${secs(view.endsIn)}</div>
   </div></div>`;
 }
