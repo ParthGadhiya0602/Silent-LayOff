@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from 'socket.io';
 import { PORT, TICK_HZ } from './shared/constants.js';
-import { createGame, addPlayer, removeSocket, setColor, setSettings } from './game/state.js';
+import { createGame, addPlayer, removeSocket, setColor, setLook, setSettings } from './game/state.js';
 import { startRound, setInput, tick, tryFreeze } from './game/round.js';
 import { tryReport, tryCallMeeting, castVote, readyToVote, sendChat } from './game/meeting.js';
 import { viewFor } from './game/view.js';
@@ -74,6 +74,7 @@ export function startServer(port = PORT) {
       }
     });
     act('color', (id, msg) => setColor(game, id, msg?.color));
+    act('look', (id, msg) => setLook(game, id, msg));
     act('start', (id, _msg, now) => startRound(game, id, now));
     act('input', (id, msg) => setInput(game, id, msg));
     act('freeze', (id, _msg, now) => tryFreeze(game, id, now));

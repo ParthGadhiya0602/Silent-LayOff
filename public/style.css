@@ -257,3 +257,13 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .meeting.cracked { position: relative; }
 .meeting.cracked::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M62 0 L55 22 L68 35 L50 52 L58 70 L44 100 M55 22 L30 30 L18 26 M68 35 L90 40 M50 52 L26 60 L10 74 M58 70 L80 82' fill='none' stroke='white' stroke-opacity='0.55' stroke-width='0.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+
+/* Character pop-up: right-hand side, no dimming, so the character stays visible. */
+.modal.side { background: none; justify-content: flex-end; padding-right: 12px; }
+.lookpop { width: min(360px, 92vw); max-height: 92vh; overflow-y: auto; }
+.lookpop .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.lookpop .row > span { width: 78px; flex: none; font-size: 12px; }
+.lookpop .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+.lookpop .opts button { padding: 4px 7px; font-size: 11px; }
+.lookpop .opts button.on { outline: 2px solid #fff; }
+.lookpop .opts button.dot { width: 24px; height: 24px; padding: 0; }

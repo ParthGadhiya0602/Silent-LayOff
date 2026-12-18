@@ -51,6 +51,16 @@ export const MAX_PLAYERS = 15;
 export const NAME_MAX = 12;
 export const CHAT_MAX = 120; // characters per meeting chat message
 export const CHAT_GAP_MS = 700; // minimum time between one player's messages
+// Character looks each player picks in the lobby. The first choice of each is the default.
+export const LOOK_CHOICES = {
+  skin: ['#f1c27d', '#f6d7b0', '#d9a066', '#b5774a', '#8d5524', '#5c3a21'],
+  hair: ['short', 'long', 'bun', 'spiky', 'bald'],
+  hairColor: ['#2b1d14', '#111111', '#6b4226', '#d6b25e', '#b5532a', '#9a9a9a', '#4a6ee0', '#e05ab0'],
+  hat: ['none', 'cap', 'beanie', 'headphones', 'party'],
+  extra: ['none', 'glasses', 'shades', 'tie'],
+};
+export const DEFAULT_LOOK = Object.fromEntries(Object.entries(LOOK_CHOICES).map(([k, v]) => [k, v[0]]));
+
 export const COLORS = [
   "#e6194b",
   "#3cb44b",

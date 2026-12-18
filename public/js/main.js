@@ -27,6 +27,9 @@ function join(name, auto = false) {
     if (r.ok || r.error === 'already-joined') {
       Object.assign(state, { joined: true, joinError: null, name });
       localStorage.setItem('ns-name', name);
+      // Bring back the character look this player picked last time.
+      const look = JSON.parse(localStorage.getItem('ns-look') || '{}');
+      for (const [key, value] of Object.entries(look)) socket.emit('look', { key, value });
       sessionStorage.setItem('ns-joined', name);
     } else if (auto && r.error === 'name-taken') {
       // The server hasn't noticed the old connection dropped yet; try again shortly.
@@ -93,7 +96,7 @@ socket.on('state', (view) => {
   const p = me(view);
   if (!view.you?.watching) state.camZoom = null;
   if (view.phase !== 'play') state.map = false;
-  if (view.phase !== 'lobby') state.settings = false;
+  if (view.phase !== 'lobby') state.settings = state.customise = false;
   if (state.task && (view.phase !== 'play' || !p || Math.hypot(p.x - state.task.x, p.y - state.task.y) > USE_RANGE + 0.5)) state.task = null;
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
@@ -169,6 +172,15 @@ function finishTask() {
 
 const actions = {
   color: (c) => send('color', { color: c }),
+  look: (arg) => {
+    const [key, value] = arg.split('|');
+    send('look', { key, value });
+    localStorage.setItem('ns-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('ns-look') || '{}'), [key]: value }));
+  },
+  customise: () => {
+    state.customise = !state.customise;
+    renderUI(state);
+  },
   start: () => send('start'),
   settings: () => {
     state.settings = !state.settings;

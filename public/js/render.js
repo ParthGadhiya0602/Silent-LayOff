@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
-import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
+import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION, DEFAULT_LOOK } from '/shared/constants.js';
 import { CAM_OFFSET as CAM, TILT, FEED_AREA, feedCenter, feedRects } from './cctv.js';
 import { visibleOutline, canSee, setClosedDoors } from './vision.js';
 
@@ -325,7 +325,8 @@ function buildOffice(scene) {
   };
 }
 
-function makeCharacter(color) {
+function makeCharacter(color, look = DEFAULT_LOOK) {
+  const { skin, hair: style, hairColor: hc, hat, extra } = { ...DEFAULT_LOOK, ...look };
   const group = new THREE.Group();
   const mats = new Map();
   const mat = (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial({ color: c, transparent: true })).get(c);
@@ -348,15 +349,50 @@ function makeCharacter(color) {
   }
   for (const arm of limbs.slice(2)) {
     part(arm, 0.2, 0.5, 0.26, 0, -0.24, 0, color);
-    part(arm, 0.18, 0.12, 0.22, 0, -0.54, 0, '#f1c27d'); // hand
+    part(arm, 0.18, 0.12, 0.22, 0, -0.54, 0, skin); // hand
   }
   part(group, 0.8, 0.62, 0.56, 0, 0.73, 0, color); // shirt
   part(group, 0.16, 0.2, 0.04, 0.16, 0.8, 0.29, '#f4f4f4'); // ID badge
-  part(group, 0.62, 0.56, 0.56, 0, 1.32, 0, '#f1c27d'); // head
-  part(group, 0.66, 0.16, 0.6, 0, 1.66, -0.02, '#2b1d14'); // hair
-  part(group, 0.66, 0.34, 0.12, 0, 1.47, -0.26, '#2b1d14');
+  part(group, 0.62, 0.56, 0.56, 0, 1.32, 0, skin); // head
+  if (style !== 'bald') {
+    part(group, 0.66, 0.16, 0.6, 0, 1.66, -0.02, hc); // hair top
+    part(group, 0.66, 0.34, 0.12, 0, 1.47, -0.26, hc); // back
+  }
+  if (style === 'long') {
+    part(group, 0.68, 0.72, 0.14, 0, 1.24, -0.27, hc);
+    for (const x of [-0.33, 0.33]) part(group, 0.08, 0.5, 0.46, x, 1.4, -0.04, hc);
+  }
+  if (style === 'bun') part(group, 0.26, 0.24, 0.26, 0, 1.84, -0.14, hc);
+  if (style === 'spiky') [-0.2, 0, 0.2].forEach((x, i) => part(group, 0.16, 0.16 + (i % 2) * 0.08, 0.4, x, 1.8 + (i % 2) * 0.04, 0, hc));
   part(group, 0.1, 0.12, 0.04, -0.14, 1.34, 0.29, '#111111'); // eyes, facing +z
   part(group, 0.1, 0.12, 0.04, 0.14, 1.34, 0.29, '#111111');
+  if (extra === 'glasses' || extra === 'shades') {
+    for (const x of [-0.14, 0.14]) part(group, 0.22, 0.18, 0.02, x, 1.35, 0.315, extra === 'shades' ? '#111111' : '#bfe6ff');
+    part(group, 0.56, 0.04, 0.02, 0, 1.42, 0.32, '#222222'); // frame
+    if (extra === 'glasses') for (const x of [-0.14, 0.14]) part(group, 0.07, 0.08, 0.02, x, 1.34, 0.335, '#111111'); // eyes behind the lenses
+  }
+  if (extra === 'tie') {
+    part(group, 0.14, 0.08, 0.04, 0, 1.0, 0.29, '#b22222'); // knot
+    part(group, 0.12, 0.42, 0.04, 0, 0.74, 0.29, '#b22222');
+  }
+  if (hat === 'cap') {
+    part(group, 0.7, 0.18, 0.64, 0, 1.72, -0.02, color);
+    part(group, 0.6, 0.05, 0.3, 0, 1.66, 0.42, color); // brim
+  }
+  if (hat === 'beanie') {
+    part(group, 0.7, 0.28, 0.64, 0, 1.74, -0.02, '#d9534f');
+    part(group, 0.14, 0.12, 0.14, 0, 1.94, -0.02, '#f4f4f4'); // pom-pom
+  }
+  if (hat === 'headphones') {
+    part(group, 0.74, 0.06, 0.12, 0, 1.78, 0, '#222222'); // band
+    for (const x of [-0.36, 0.36]) part(group, 0.1, 0.26, 0.24, x, 1.38, 0, '#222222');
+  }
+  if (hat === 'party') {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.44, 10), mat('#ffd23f'));
+    cone.position.set(0.08, 1.96, 0);
+    cone.rotation.z = -0.2;
+    group.add(cone);
+  }
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.03;
@@ -369,8 +405,8 @@ function makeCharacter(color) {
   return { group, mats: [...mats.values()], limbs, blob, halo };
 }
 
-function makeIceBlock(color) {
-  const { group } = makeCharacter(color);
+function makeIceBlock(color, look) {
+  const { group } = makeCharacter(color, look);
   const ice = new THREE.Mesh(
     new THREE.BoxGeometry(1.5, 2.2, 1.3),
     new THREE.MeshLambertMaterial({ color: '#8fe9ff', emissive: '#2bb6e6', emissiveIntensity: 0.7, transparent: true, opacity: 0.7 }),
@@ -540,12 +576,13 @@ export function initRenderer(canvas) {
 
   function charFor(p) {
     let c = chars.get(p.id);
-    if (!c || c.color !== p.color) {
+    const key = p.color + JSON.stringify(p.look ?? null);
+    if (!c || c.key !== key) {
       if (c) {
         scene.remove(c.group);
         c.tag.remove();
       }
-      c = { ...makeCharacter(p.color), color: p.color, tag: tags.appendChild(document.createElement('div')) };
+      c = { ...makeCharacter(p.color, p.look), key, color: p.color, tag: tags.appendChild(document.createElement('div')) };
       c.tag.className = 'nametag';
       scene.add(c.group);
       chars.set(p.id, c);
@@ -716,8 +753,8 @@ export function initRenderer(canvas) {
       const blockIds = new Set(view.frozenBlocks.map((b) => b.playerId));
       for (const b of view.frozenBlocks) {
         if (!ices.has(b.playerId)) {
-          const color = view.players.find((p) => p.id === b.playerId)?.color ?? '#888888';
-          const g = makeIceBlock(color);
+          const who = view.players.find((p) => p.id === b.playerId);
+          const g = makeIceBlock(who?.color ?? '#888888', who?.look);
           g.position.set(b.x, 0, b.y);
           g.userData.born = now;
           scene.add(g);

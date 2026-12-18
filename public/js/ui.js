@@ -1,5 +1,5 @@
 // HTML overlays on top of the 3D view. Rebuilt from the latest view; skipped when nothing changed.
-import { COLORS, MIN_PLAYERS, MAX_PLAYERS, VOTING_MS, USE_RANGE, SETTING_CHOICES, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
+import { COLORS, LOOK_CHOICES, MIN_PLAYERS, MAX_PLAYERS, VOTING_MS, USE_RANGE, SETTING_CHOICES, FREEZE_RANGE, REPORT_RANGE, TABLE_RANGE, PLAYER_RADIUS } from '/shared/constants.js';
 import { MAP } from '/shared/map.js';
 import { circleRectOverlap } from '/shared/collision.js';
 import { isMuted } from './sound.js';
@@ -117,12 +117,32 @@ function lobby(view, state) {
     <div class="muted">Join on the same wifi: <b>http://${esc(view.joinUrl ?? location.host)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
-    <div class="muted">Your colour</div>
-    <div class="colors">${colors}</div>
+    <button class="settingsbtn" data-action="customise">Customise your character</button>
     <button class="settingsbtn" data-action="settings">${isHost ? 'Game settings' : 'View settings'}</button>
     ${start}
     <div class="muted" style="margin-top:10px">You're in the Break Room. Walk around: WASD / arrows, or drag on the left of the screen.</div>
-  </div>${state.settings ? settingsPopup(view, isHost) : ''}`;
+  </div>${state.settings ? settingsPopup(view, isHost) : ''}${state.customise ? customisePopup(view, colors) : ''}`;
+}
+
+const LOOK_LABELS = {
+  skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', hat: 'Hat', extra: 'Extra',
+  short: 'Short', long: 'Long', bun: 'Bun', spiky: 'Spiky', bald: 'Bald',
+  none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headphones', party: 'Party hat',
+  glasses: 'Glasses', shades: 'Shades', tie: 'Tie',
+};
+// Character pop-up: sits at the side, without dimming, so you can watch your character change.
+function customisePopup(view, colors) {
+  const look = view.players.find((p) => p.id === view.you.id)?.look ?? {};
+  const rows = Object.entries(LOOK_CHOICES).map(([key, opts]) => {
+    const swatches = key === 'skin' || key === 'hairColor';
+    const btns = opts.map((v) => `<button class="${v === look[key] ? 'on' : ''}${swatches ? ' dot' : ''}" ${swatches ? `style="background:${v}" aria-label="${LOOK_LABELS[key]} ${v}"` : ''} data-action="look" data-arg="${key}|${v}">${swatches ? '' : LOOK_LABELS[v]}</button>`).join('');
+    return `<div class="row"><span>${LOOK_LABELS[key]}</span><div class="opts">${btns}</div></div>`;
+  }).join('');
+  return `<div class="modal side" data-action="customise"><div class="panel settingspop lookpop" data-action="stay">
+      <div class="maphead"><b>Your character</b><button data-action="customise">Done</button></div>
+      <div class="muted">Shirt colour</div><div class="colors">${colors}</div>
+      <div class="settings">${rows}</div>
+    </div></div>`;
 }
 
 function reveal(view) {

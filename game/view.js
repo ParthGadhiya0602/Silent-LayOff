@@ -68,7 +68,7 @@ export function viewFor(game, playerId, now) {
     } : null,
     partners: isSab ? all.filter((p) => p !== me && p.role === 'saboteur').map((p) => p.name) : [],
     players: all.filter((p) => !p.inTunnel || p === me || seesTunnels).map((p) => ({
-      id: p.id, name: p.name, color: p.color, x: p.x, y: p.y, alive: p.alive, connected: p.connected, inRound: p.inRound,
+      id: p.id, name: p.name, color: p.color, look: p.look, x: p.x, y: p.y, alive: p.alive, connected: p.connected, inRound: p.inRound,
       inTunnel: p.inTunnel ? true : undefined,
     })),
     taskBar: taskTotals(game),
