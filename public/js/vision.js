@@ -1,11 +1,15 @@
 // Line-of-sight vision: walls block what living players see (glass walls and furniture don't).
 import { MAP } from '/shared/map.js';
 
-// Every wall rectangle as its four edges [x1, y1, x2, y2].
-const SEGS = MAP.walls.filter((w) => !w.glass).flatMap((w) => [
+// A rectangle as its four edges [x1, y1, x2, y2].
+const edges = (w) => [
   [w.x, w.y, w.x + w.w, w.y], [w.x + w.w, w.y, w.x + w.w, w.y + w.h],
   [w.x + w.w, w.y + w.h, w.x, w.y + w.h], [w.x, w.y + w.h, w.x, w.y],
-]);
+];
+const WALL_SEGS = MAP.walls.filter((w) => !w.glass).flatMap(edges);
+let SEGS = WALL_SEGS;
+// Doorways an imposter has locked block sight until they open.
+export const setClosedDoors = (doors) => { SEGS = doors.length ? [...WALL_SEGS, ...doors.flatMap(edges)] : WALL_SEGS; };
 
 const near = (ox, oy, r) => SEGS.filter(([x1, y1, x2, y2]) =>
   Math.max(x1, x2) >= ox - r && Math.min(x1, x2) <= ox + r && Math.max(y1, y2) >= oy - r && Math.min(y1, y2) <= oy + r);

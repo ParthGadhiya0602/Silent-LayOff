@@ -50,6 +50,7 @@ export function viewFor(game, playerId, now) {
       spectator,
       freezeIn: isSab ? Math.max(0, me.freezeReadyAt - now) : 0,
       sabotageIn: isSab ? Math.max(0, game.sabotageReadyAt - now) : 0,
+      doorIn: isSab ? Math.max(0, (game.doorReadyAt ?? 0) - now) : 0,
       meetingCallsLeft: me.meetingCallsLeft,
       meetingIn: Math.max(0, (game.meetingReadyAt ?? 0) - now),
       // Each task shows its current station; a finished long task stays on its last one.
@@ -72,6 +73,7 @@ export function viewFor(game, playerId, now) {
     taskBar: taskTotals(game),
     sabotage: s ? { kind: s.kind, endsIn: Math.max(0, s.endsAt - now), fix: Math.min(1, s.holdMs / FIX_HOLD_MS) } : null,
     hatchFlaps: game.hatchFlaps.map((f) => f.hatchId),
+    doorLocks: (game.doorLocks ?? []).map((l) => ({ room: l.room, doors: l.doors, endsIn: Math.max(0, l.until - now) })),
     taskFx: (game.taskFx ?? []).filter((f) => f.until > now).map((f) => f.stationId),
     cctvWatched: all.some((p) => p.watching),
     settings: game.settings,

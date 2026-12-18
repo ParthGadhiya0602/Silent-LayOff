@@ -39,7 +39,8 @@ export function startRound(game, byId, now, rng = Math.random) {
   });
   Object.assign(game, {
     frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
-    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [], doorLog: [],
+    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [], doorLog: [], doorLocks: [],
+    doorReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS,
     meetingReadyAt: now + REVEAL_MS + game.settings.meetingCooldownMs,
   });
   return true;
@@ -58,10 +59,12 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function tick(game, now, dtMs) {
   if (game.phase === 'lobby' || game.phase === 'play') {
     const dt = dtMs / 1000;
+    game.doorLocks = (game.doorLocks ?? []).filter((l) => l.until > now);
+    const solids = game.doorLocks.length ? [...SOLIDS, ...game.doorLocks.flatMap((l) => l.doors)] : SOLIDS;
     for (const p of all(game)) {
       if (!p.inRound || !p.connected || p.inTunnel || now < (p.stunnedUntil ?? 0) || (p.dir.x === 0 && p.dir.y === 0)) continue;
       if (p.alive) {
-        const n = moveWithWalls(p.x, p.y, p.dir.x * PLAYER_SPEED * dt, p.dir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
+        const n = moveWithWalls(p.x, p.y, p.dir.x * PLAYER_SPEED * dt, p.dir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, solids);
         p.x = n.x;
         p.y = n.y;
       } else {
@@ -121,6 +124,6 @@ export function endRound(game) {
     const spawn = MAP.spawns[i % MAP.spawns.length];
     Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 }, tasks: [], inTunnel: null, watching: false, device: null, ejected: false });
   });
-  Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null, sabotage: null, hatchFlaps: [] });
+  Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null, sabotage: null, hatchFlaps: [], doorLocks: [] });
   reassignHost(game);
 }

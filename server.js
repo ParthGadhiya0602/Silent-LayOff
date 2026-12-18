@@ -12,7 +12,7 @@ import { tryReport, tryCallMeeting, castVote, readyToVote, sendChat } from './ga
 import { viewFor } from './game/view.js';
 import { BUILD } from './shared/build.js';
 import { completeTask } from './game/tasks.js';
-import { trySabotage } from './game/sabotage.js';
+import { trySabotage, tryLockDoors } from './game/sabotage.js';
 import { useHatch, nextHatch, setWatching, setDevice } from './game/devices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -85,6 +85,7 @@ export function startServer(port = PORT) {
     act('settings', (id, msg) => setSettings(game, id, msg));
     act('task', (id, msg, now) => completeTask(game, id, msg?.station, now));
     act('sabotage', (id, msg, now) => trySabotage(game, id, msg?.kind, now));
+    act('lockDoors', (id, msg, now) => tryLockDoors(game, id, msg?.room, now));
     act('hatch', (id, _msg, now) => useHatch(game, id, now));
     act('hatchNext', (id) => nextHatch(game, id));
     act('cctv', (id, msg) => setWatching(game, id, msg?.on === true));

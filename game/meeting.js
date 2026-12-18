@@ -30,7 +30,7 @@ export function tryCallMeeting(game, playerId, now) {
 
 export function startMeeting(game, callerId, foundId, now) {
   game.meeting = { callerId, foundId, votes: new Map(), ready: new Set(), chat: [] };
-  Object.assign(game, { frozenBlocks: [], sabotage: null, hatchFlaps: [] }); // a meeting cancels any sabotage
+  Object.assign(game, { frozenBlocks: [], sabotage: null, hatchFlaps: [], doorLocks: [] }); // a meeting cancels any sabotage
   all(game).filter((p) => p.inRound).forEach((p, i) => {
     const seat = MAP.seats[i % MAP.seats.length];
     Object.assign(p, { x: seat.x, y: seat.y, dir: { x: 0, y: 0 }, inTunnel: null, watching: false });

@@ -299,6 +299,11 @@ export const MAP = {
   cameras,
   seats: [...seatsAround(2155), ...seatsAround(2305), [2262, 145], [2262, 200], [2262, 260]].map(([x, y]) => pt({ x, y })),
 };
+// Rooms an imposter can lock: every doorway touching the room shuts.
+MAP.lockable = ['operations', 'server', 'debug', 'suits', 'khusro', 'war', 'arena', 'gulzar', 'pantry'].map((id) => {
+  const r = MAP.rooms.find((q) => q.id === id);
+  return { id, name: r.name, doors: doors.filter((d) => d.x < r.x + r.w && d.x + d.w > r.x && d.y < r.y + r.h && d.y + d.h > r.y) };
+});
 
 // Everything that blocks movement, chairs included (players walk around furniture, never over it),
 // except the Arena chairs players are seated on in meetings.

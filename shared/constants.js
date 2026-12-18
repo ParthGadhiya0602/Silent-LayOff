@@ -44,6 +44,8 @@ export const DEFAULT_SETTINGS = {
   commonTasks: 1, longTasks: 1, shortTasks: 'auto', visualTasks: true,
 };
 export const TASK_FX_MS = 2500;
+export const DOOR_LOCK_MS = 10000;
+export const DOOR_COOLDOWN_MS = 25000;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 15;
 export const NAME_MAX = 12;

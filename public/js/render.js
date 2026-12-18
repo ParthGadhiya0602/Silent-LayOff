@@ -5,7 +5,7 @@ import { MAP, SOLIDS } from '/shared/map.js';
 import { moveWithWalls } from '/shared/collision.js';
 import { VISION_RADIUS, PLAYER_SPEED, GHOST_SPEED, PLAYER_RADIUS, BLACKOUT_VISION } from '/shared/constants.js';
 import { CAM_OFFSET as CAM, TILT, FEED_AREA, feedCenter, feedRects } from './cctv.js';
-import { visibleOutline, canSee } from './vision.js';
+import { visibleOutline, canSee, setClosedDoors } from './vision.js';
 
 const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something to warn about
 const VIEW_H = 15; // world units visible top to bottom: close in, so players are big on screen
@@ -47,6 +47,20 @@ function glowTexture() {
 }
 
 // Static boxes are merged per colour so the whole office is a few dozen draw calls (phones).
+// Locked doors block movement (and sight) like walls; the list is rebuilt only when the locks change.
+let lockKey = '';
+let lockSolids = SOLIDS;
+function solidsFor(view) {
+  const doors = (view.doorLocks ?? []).flatMap((l) => l.doors);
+  const key = doors.map((d) => `${d.x},${d.y}`).join('|');
+  if (key !== lockKey) {
+    lockKey = key;
+    lockSolids = doors.length ? [...SOLIDS, ...doors] : SOLIDS;
+    setClosedDoors(doors);
+  }
+  return lockSolids;
+}
+
 function buildOffice(scene) {
   const byColor = new Map();
   const box = (x, y, w, d, h, base, color, emissive) => {
@@ -105,6 +119,16 @@ function buildOffice(scene) {
       box(w.x, w.y, w.w, w.h, 0.06, WALL_H, '#8a92c4');
     }
   }
+  // Door-lock shutters: one per doorway, shown while an imposter has that room locked.
+  const shutterMat = new THREE.MeshLambertMaterial({ color: '#8a2f3a', emissive: '#3a0a10' });
+  const shutters = new Map(MAP.doors.map((d) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(d.w, WALL_H, d.h), shutterMat);
+    m.position.set(d.x + d.w / 2, WALL_H / 2, d.y + d.h / 2);
+    m.visible = false;
+    m.castShadow = true;
+    scene.add(m);
+    return [`${d.x},${d.y}`, m];
+  }));
   const glassMat = new THREE.MeshLambertMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.3 });
   for (const w of glass) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, WALL_H, w.h), glassMat);
@@ -255,6 +279,8 @@ function buildOffice(scene) {
 
   return {
     animate(now, view) {
+      const shut = new Set((view?.phase === 'play' ? view.doorLocks ?? [] : []).flatMap((l) => l.doors.map((d) => `${d.x},${d.y}`)));
+      for (const [key, m] of shutters) m.visible = shut.has(key);
       const n = Math.floor(now / 5000);
       if (n !== slide) drawSlide((slide = n));
       blinkers.forEach((b, i) => b.material.color.set(Math.sin(now / 180 + i * 1.7) > 0.2 ? '#33ff88' : '#0b3320'));
@@ -581,9 +607,10 @@ export function initRenderer(canvas) {
       const meView = view.players.find((p) => p.id === you.id);
       const inRound = meView?.inRound && !you.spectator;
       const moving = view.phase === 'play' || view.phase === 'lobby';
+      const solids = solidsFor(view);
       if (inRound && local && moving && !you.inTunnel && !you.stunnedIn && (localDir.x || localDir.y)) {
         if (meView.alive) {
-          const n = moveWithWalls(local.x, local.y, localDir.x * PLAYER_SPEED * dt, localDir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, SOLIDS);
+          const n = moveWithWalls(local.x, local.y, localDir.x * PLAYER_SPEED * dt, localDir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, solids);
           local = n;
         } else {
           local = { x: local.x + localDir.x * GHOST_SPEED * dt, y: local.y + localDir.y * GHOST_SPEED * dt };

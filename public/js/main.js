@@ -202,6 +202,14 @@ const actions = {
   ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
   deviceOff: () => send('device', { name: null }),
+  doorPick: () => {
+    state.doorPick = !state.doorPick;
+    renderUI(state);
+  },
+  lockDoors: (room) => {
+    send('lockDoors', { room });
+    state.doorPick = false;
+  },
   cctvOff: () => {
     send('cctv', { on: false });
     state.camZoom = null;

@@ -240,3 +240,6 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .vital.disconnected .line { background: #777; box-shadow: none; }
 .vital.disconnected b { color: #aaa; }
 .doorlog { display: grid; gap: 6px; margin-top: 10px; }
+
+.doorpick { flex-wrap: wrap; max-width: 360px; justify-content: flex-end; }
+.doorpick button { padding: 6px 8px; font-size: 12px; text-transform: none; }
