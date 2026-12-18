@@ -15,7 +15,6 @@ const state = {
   view: null,
   myVote: null,
   meetingKey: 0,
-  help: false, // How to play guide, opened from the lobby button
   task: null, // the open mini-game
   camZoom: null, // CCTV feed shown full screen
   map: false, // office map open
@@ -167,10 +166,6 @@ function finishTask() {
 const actions = {
   color: (c) => send('color', { color: c }),
   start: () => send('start'),
-  help: () => {
-    state.help = !state.help;
-    renderUI(state);
-  },
   freeze: () => send('freeze'),
   report: () => send('report'),
   meeting: () => send('meeting'),

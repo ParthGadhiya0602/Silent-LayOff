@@ -1,0 +1,50 @@
+/* The How to play page: a scrolling guide with drawings, opened in its own tab. */
+:root { --bg: #0b0d1a; --card: #141833; --line: #39407a; --text: #e8eaff; --muted: #9aa0d0; --crew: #4aa3ff; --sab: #ff4a5a; --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+a { color: var(--crew); }
+.hero { text-align: center; padding: 40px 16px 20px; background: radial-gradient(ellipse at top, #232a5c, transparent 70%); }
+.hero h1 { font-size: clamp(36px, 8vw, 72px); letter-spacing: 6px; margin: 0; text-shadow: 4px 4px 0 #000; }
+.tag { color: var(--muted); font-size: 18px; margin: 6px 0 22px; }
+.steps { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; max-width: 980px; margin: 0 auto 12px; }
+.steps div { flex: 1 1 260px; background: var(--card); border: 3px solid var(--line); padding: 12px; text-align: left; }
+.steps b { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: var(--crew); color: #000; margin-right: 8px; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+h2 { margin: 36px 0 12px; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; border-bottom: 3px solid var(--line); padding-bottom: 6px; }
+h3 { margin: 8px 0 6px; font-size: 17px; }
+h3 small { color: var(--muted); font-weight: normal; font-size: 12px; margin-left: 6px; }
+.grid { display: grid; gap: 14px; }
+.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.three { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.four { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.flow { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); counter-reset: step; }
+.flow .card { position: relative; }
+.flow .card::before { counter-increment: step; content: counter(step); position: absolute; top: -12px; left: -8px; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #ffd34a; color: #000; font-weight: bold; }
+.card { background: var(--card); border: 3px solid var(--line); padding: 14px; box-shadow: 0 4px 0 #0006; }
+.card.crew { border-color: var(--crew); }
+.card.sab { border-color: var(--sab); }
+.card.wide { margin-top: 0; }
+.card svg { width: 100%; height: auto; display: block; background: #0f1229; border: 2px solid #232a5c; }
+.card p, .card ul { margin: 6px 0 0; }
+.card ul { padding-left: 18px; }
+.card li { margin: 3px 0; }
+.lbl { fill: #e8eaff; font: bold 11px var(--font); text-anchor: middle; }
+.btn { fill: #e8eaff; font: bold 10px var(--font); text-anchor: middle; }
+.code { fill: #ffd34a; font: bold 16px var(--font); text-anchor: middle; letter-spacing: 3px; }
+.step { fill: #ffd34a; font: bold 16px var(--font); text-anchor: middle; }
+.keys { display: grid; gap: 8px; }
+.k { display: inline-block; min-width: 30px; padding: 2px 8px; margin-right: 4px; text-align: center; background: #232a5c; border: 2px solid var(--line); box-shadow: 0 3px 0 #000; font-weight: bold; }
+.y { color: #ffd34a; } .g { color: #4dff9a; } .r { color: #ff4a5a; }
+.muted { color: var(--muted); }
+.note { color: var(--muted); margin: 10px 0 0; }
+.win { font-size: 28px; font-weight: bold; letter-spacing: 3px; text-align: center; padding: 10px; text-shadow: 3px 3px 0 #000; }
+.win.c { color: var(--crew); } .win.s { color: var(--sab); }
+.office { background: #0f1229; }
+.office .room { fill: #1f2440; stroke: #39407a; stroke-width: 0.15; }
+.office .wall { fill: #8f9bd8; }
+.office text { fill: #c8cdf0; font-size: 1.5px; text-anchor: middle; font-family: var(--font); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.legend .y { background: #ffd34a; border-radius: 50%; } .legend .b { background: #4aa3ff; border-radius: 50%; } .legend .r { background: #ff3344; border-radius: 50%; }
+.legend .h { background: #6b7090; } .legend .t { background: #c9c4b8; }
+.foot { text-align: center; color: var(--muted); margin-top: 30px; }

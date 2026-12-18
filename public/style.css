@@ -38,11 +38,6 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .lobby { position: absolute; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; }
 .lobby ul { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 4px; }
 .lobby li { display: flex; gap: 8px; align-items: center; }
-.help { position: absolute; top: 52px; right: 12px; width: min(400px, calc(100% - 24px)); max-height: calc(100% - 64px); overflow: auto; line-height: 1.45; }
-.help p { margin: 0 0 10px; }
-.help .crew { color: var(--crew); }
-.help .sab { color: var(--sab); }
-@media (max-width: 760px) { .help { top: auto; bottom: 12px; left: 12px; width: auto; max-height: 55%; } }
 .colors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 14px; }
 .colors button { height: 32px; padding: 0; border-width: 3px; }
 .colors button.mine { outline: 3px solid #fff; }
@@ -137,7 +132,12 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .nametag { position: absolute; transform: translate(-50%, -100%); font: bold 14px var(--font); color: #fff; background: #000a; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
 
 /* Office map */
-.mapbtn { position: absolute; top: 12px; right: 110px; padding: 6px 10px; font-size: 12px; }
+.topbtns { position: absolute; top: 12px; right: 110px; display: flex; gap: 8px; }
+.mapbtn { padding: 6px 10px; font-size: 12px; }
+/* How to play opens /help.html in a new tab; styled like a button. */
+.helplink { display: inline-block; margin-top: 10px; color: var(--text); background: #232a5c; border: 3px solid var(--line); padding: 8px 14px; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 0 #0006; text-align: center; }
+.helplink.small { margin: 0; padding: 6px 10px; font-size: 12px; }
+#ui a { pointer-events: auto; }
 #ui .mapview { pointer-events: none; } /* see-through to touches, so the joystick still works under the map */
 .mapview { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1100px, 94vw); padding: 12px; }
 .mapview button { pointer-events: auto; padding: 4px 10px; font-size: 12px; }

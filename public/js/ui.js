@@ -8,6 +8,8 @@ import { feedRects } from './cctv.js';
 const root = document.getElementById('ui');
 let lastHtml = '';
 
+// The guide opens in its own tab, so the game keeps running behind it.
+const HELP_LINK = '<a class="helplink" href="/help.html" target="_blank" rel="noopener">How to play</a>';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const secs = (ms) => (ms === null ? '' : `${Math.ceil(ms / 1000)}s`);
 const swatch = (color) => `<span class="swatch" style="background:${esc(color)}"></span>`;
@@ -59,24 +61,9 @@ function joinScreen(state) {
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
+    ${HELP_LINK}
   </form></div>`;
 }
-
-const helpGuide = (settings) => `<div class="panel help">
-  <h2>How to play</h2>
-  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Grinders</b>. One player is the <b class="sab">Quiet Quitter</b> (two with 7+ players, three with 11+), and quiet quitters know each other.</p>
-  <p><b class="crew">Grinders:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the quarterly targets bar. <b>Long</b> tasks have two steps in two rooms. <b>Everyone</b> tasks are on every player's list, so someone faking a task nobody else has is suspicious. Some tasks are <b>visual</b>: when a grinder finishes one, a green beam lights up for everyone nearby, which proves that player is a grinder. Watch who goes where, report muted colleagues, and let the quiet quitter go.</p>
-  <p><b class="sab">Quiet Quitter:</b> look busy and pretend to do tasks. Walk up to someone and press <b>Mute</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Wi-Fi down</b> shrinks the grinders' vision; <b>Deadline crunch</b> makes everyone rush to the Server Room. <b>Revoke badges</b> shuts one room's doors for 10 s (its own cooldown), trapping or blocking whoever is near.</p>
-  <p><b>Fixing sabotage.</b> Wi-Fi down: stand at the router in the Pantry. Deadline crunch: two players stand on both Server Room panels at the same time. Quiet quitters can fix too, so helping fix proves nothing. Deadline crunch not fixed in time = the company folds and quiet quitters win.</p>
-  <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
-  <p><b>Stand-ups.</b> Found a muted colleague (an ice block)? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call stand-up</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or stand-up starts, and not during a deadline crunch. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is let go. A tie or Skip lets no one go. Type in the chat box during the stand-up; lurkers' messages only reach other lurkers.</p>
-  <p><b>Info screens.</b> Stand at a blue ring and press Use. <b>Admin</b> (Operations table) shows how many people are in each room, without colours. <b>Vitals</b> (Debug Space wall) shows who is OK, muted, let go or disconnected. <b>Door log</b> (card reader by the Production door) lists the colours that walked through the four sensor doors.</p>
-  <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the stand-up table.</p>
-  <p><b>Lurkers.</b> Muted players become lurkers: they float through walls and can still finish tasks, but can't vote. Lurkers stay quiet in real life too!</p>
-  <p><b>Winning.</b> Grinders win when the quarterly targets are hit or every quiet quitter is let go. Quiet quitters win when they equal the grinders left, or when a deadline crunch isn't fixed in time.</p>
-  <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
-  <button data-action="help">Got it</button>
-</div>`;
 
 const SETTING_LABELS = {
   saboteurs: ['Quiet quitters', (v) => (v === 'auto' ? 'Auto' : v)],
@@ -115,6 +102,7 @@ function lobby(view, state) {
     : `<div class="muted">Waiting for ${esc(host?.name ?? 'the host')} to start…</div>`;
   return `<div class="panel lobby">
     <h1>QUIET QUITTER</h1>
+    ${HELP_LINK}
     <div class="muted">Join on the same wifi: <b>http://${esc(view.joinUrl ?? location.host)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
@@ -123,8 +111,7 @@ function lobby(view, state) {
     <div class="settings">${settingsBlock(view, isHost)}</div>
     ${start}
     <div class="muted" style="margin-top:10px">Walk around: WASD / arrows, or drag on the left of the screen.</div>
-    <button data-action="help" style="margin-top:10px">${state.help ? 'Hide' : 'How to play'}</button>
-  </div>${state.help ? helpGuide(view.settings) : ''}`;
+  </div>`;
 }
 
 function reveal(view) {
@@ -313,7 +300,7 @@ function hud(view, state) {
   const map = state.map ? mapScreen(view) : '';
   const frost = performance.now() < state.frostUntil ? '<div class="frostflash"></div>' : '';
   return frost + `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
-    + `<button class="mapbtn" data-action="map">Map <small>M</small></button>`;
+    + `<div class="topbtns"><a class="helplink small" href="/help.html" target="_blank" rel="noopener">Help</a><button class="mapbtn" data-action="map">Map <small>M</small></button></div>`;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;
