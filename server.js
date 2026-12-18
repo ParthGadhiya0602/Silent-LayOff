@@ -1,4 +1,4 @@
-// Quiet Quitter LAN server: serves the game files and runs the authoritative game loop over socket.io.
+// Silent Layoffs LAN server: serves the game files and runs the authoritative game loop over socket.io.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
@@ -125,7 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
   const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
-  console.log('Quiet Quitter is running. Teammates on the same wifi can open:');
+  console.log('Silent Layoffs is running. Teammates on the same wifi can open:');
   for (const a of ips) console.log(`  http://${a.address}:${port}`);
   console.log(`  (this laptop: http://localhost:${port})`);
 }

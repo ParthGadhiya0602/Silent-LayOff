@@ -62,7 +62,7 @@ export function abilities(view) {
 
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
-    <div class="title"><h1>QUIET QUITTER</h1><h2>Looks busy. Does nothing.</h2></div>
+    <div class="title"><h1>SILENT LAYOFFS</h1><h2>The Corporate Survival Game</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
@@ -112,7 +112,7 @@ function lobby(view, state) {
        ${connected.length < MIN_PLAYERS ? `<div class="muted">Need ${MIN_PLAYERS}+ players</div>` : ''}`
     : `<div class="muted">Waiting for ${esc(host?.name ?? 'the host')} to start…</div>`;
   return `<div class="panel lobby">
-    <h1>QUIET QUITTER</h1>
+    <h1>SILENT LAYOFFS</h1>
     ${HELP_LINK}
     <div class="muted">Join on the same wifi: <b>http://${esc(view.joinUrl ?? location.host)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>
