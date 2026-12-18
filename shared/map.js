@@ -196,6 +196,18 @@ const stations = [
   { id: 'debug', room: 'debug', label: 'Fix the bug', game: 'code', x: 450, y: 565 },
   { id: 'dishes', room: 'pantry', label: 'Wash the dishes', game: 'hold', x: 1826, y: 790 },
 ].map(pt);
+// Task kinds. Common tasks go to every player that round, so an imposter faking one nobody else has stands out.
+// Long tasks are two stations in different rooms, done in order. Visual tasks light a beam others can see.
+const taskKinds = {
+  common: ['files', 'plant'],
+  short: ['coffee', 'puzzle', 'reboot', 'suits-tv', 'foosball', 'debug', 'dishes'],
+  long: [
+    { id: 'patch', label: 'Patch the PCs', steps: ['network', 'update'] },
+    { id: 'present', label: 'Present the slides', steps: ['slides', 'projector'] },
+    { id: 'prep', label: 'Prep the meeting', steps: ['meeting-tv', 'khusro-tv'] },
+  ],
+  visual: ['reboot', 'foosball', 'coffee'],
+};
 // Floor hatches; an imposter moves between hatches of the same network.
 const hatches = [
   { id: 'h-operations', network: 'west', x: 240, y: 130 },
@@ -259,6 +271,7 @@ export const MAP = {
   spawns: Array.from({ length: 15 }, (_, i) => pt({ x: 560 + i * 72, y: 370 })),
   table,
   stations,
+  taskKinds,
   hatches,
   panels,
   cctvDesk,

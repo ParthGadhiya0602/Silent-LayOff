@@ -30,7 +30,11 @@ export function viewFor(game, playerId, now) {
       sabotageIn: isSab ? Math.max(0, game.sabotageReadyAt - now) : 0,
       meetingCallsLeft: me.meetingCallsLeft,
       meetingIn: Math.max(0, (game.meetingReadyAt ?? 0) - now),
-      tasks: me.tasks.map((t) => ({ ...STATIONS.get(t.id), done: t.done })),
+      // Each task shows its current station; a finished long task stays on its last one.
+      tasks: me.tasks.map((t) => {
+        const st = STATIONS.get(t.steps[Math.min(t.step, t.steps.length - 1)]);
+        return { ...st, label: t.label ?? st.label, kind: t.kind, step: t.step, steps: t.steps.length, done: t.done };
+      }),
       inTunnel: me.inTunnel,
       stunnedIn: Math.max(0, (me.stunnedUntil ?? 0) - now),
       frozenBy: (me.stunnedUntil ?? 0) > now ? pick(game.players.get(me.frozenBy)) : null,
@@ -44,6 +48,7 @@ export function viewFor(game, playerId, now) {
     taskBar: taskTotals(game),
     sabotage: s ? { kind: s.kind, endsIn: Math.max(0, s.endsAt - now), fix: Math.min(1, s.holdMs / FIX_HOLD_MS) } : null,
     hatchFlaps: game.hatchFlaps.map((f) => f.hatchId),
+    taskFx: (game.taskFx ?? []).filter((f) => f.until > now).map((f) => f.stationId),
     cctvWatched: all.some((p) => p.watching),
     settings: game.settings,
     frozenBlocks: game.frozenBlocks.map((b) => ({ ...b })),

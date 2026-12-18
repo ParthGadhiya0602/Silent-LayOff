@@ -33,11 +33,17 @@ export const SETTING_CHOICES = {
   meetings: [0, 1, 2, 3], // emergency meetings each player may call per round
   meetingCooldownMs: [0, 15000, 30000], // after the round starts and after each meeting
   anonymousVotes: [false, true],
+  commonTasks: [0, 1, 2],
+  longTasks: [0, 1, 2, 3],
+  shortTasks: ['auto', 1, 2, 3, 4, 5], // auto: fewer each in bigger games
+  visualTasks: [true, false],
 };
 export const DEFAULT_SETTINGS = {
   saboteurs: 'auto', freezeCooldownMs: 25000, discussionMs: 45000, crewVision: 1, imposterVision: 1.5,
   meetings: 1, meetingCooldownMs: 15000, anonymousVotes: false,
+  commonTasks: 1, longTasks: 1, shortTasks: 'auto', visualTasks: true,
 };
+export const TASK_FX_MS = 2500;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 15;
 export const NAME_MAX = 12;

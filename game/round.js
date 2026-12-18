@@ -7,7 +7,7 @@ import {
 } from '../shared/constants.js';
 import { reassignHost } from './state.js';
 import { meetingTick } from './meeting.js';
-import { pickTasks, taskTotals } from './tasks.js';
+import { pickTasks, pickCommon, taskTotals } from './tasks.js';
 import { sabotageTick } from './sabotage.js';
 import { devicesTick } from './devices.js';
 
@@ -27,18 +27,19 @@ export function startRound(game, byId, now, rng = Math.random) {
   const wanted = game.settings.saboteurs;
   // Capped so saboteurs never start level with the crew (4 players always get 1).
   const sabCount = Math.max(1, Math.min(wanted === 'auto' ? (players.length >= 11 ? 3 : players.length >= 7 ? 2 : 1) : wanted, Math.floor((players.length - 1) / 2)));
+  const common = pickCommon(game.settings, rng);
   order.forEach((p, i) => {
     const spawn = MAP.spawns[i % MAP.spawns.length];
     Object.assign(p, {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
       freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: game.settings.meetings,
-      tasks: pickTasks(players.length, rng), inTunnel: null, watching: false,
+      tasks: pickTasks(players.length, game.settings, common, rng), inTunnel: null, watching: false,
     });
   });
   Object.assign(game, {
     frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
-    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [],
+    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [],
     meetingReadyAt: now + REVEAL_MS + game.settings.meetingCooldownMs,
   });
   return true;

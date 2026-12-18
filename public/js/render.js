@@ -166,6 +166,16 @@ function buildOffice(scene) {
     return m;
   };
   const taskRings = new Map(MAP.stations.map((st) => [st.id, ring(st.x, st.y, '#ffd34a')]));
+  // Visual tasks: a green beam over the station while the server says one was just finished.
+  const beams = new Map(MAP.taskKinds.visual.map((id) => {
+    const st = MAP.stations.find((s) => s.id === id);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 6, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#4dff9a', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(st.x, 3, st.y);
+    m.visible = false;
+    scene.add(m);
+    return [id, m];
+  }));
   const fixRings = Object.fromEntries(Object.entries(MAP.panels).map(([k, pt]) => [k, ring(pt.x, pt.y, '#ff3344')]));
   const cctvRing = ring(MAP.cctvDesk.x, MAP.cctvDesk.y, '#4aa3ff');
 
@@ -249,6 +259,12 @@ function buildOffice(scene) {
       const playing = view?.phase === 'play';
       const flaps = new Set(playing ? view.hatchFlaps : []);
       for (const [id, pivot] of lids) pivot.rotation.z = flaps.has(id) ? 1.1 : 0;
+      const fx = new Set(playing ? view.taskFx ?? [] : []);
+      for (const [id, m] of beams) {
+        m.visible = fx.has(id);
+        m.material.opacity = 0.3 + Math.sin(now / 90) * 0.15;
+        m.rotation.y = now / 400;
+      }
       const mine = new Set(playing ? (view.you?.tasks ?? []).filter((t) => !t.done).map((t) => t.id) : []);
       const pulse = 0.55 + Math.sin(now / 200) * 0.35;
       for (const [id, m] of taskRings) {

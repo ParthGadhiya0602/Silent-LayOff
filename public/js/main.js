@@ -81,7 +81,8 @@ function playCues(prev, view) {
   if (view.frozenBlocks.length > prev.frozenBlocks.length && (view.you.role === 'saboteur' || !view.you.alive)) sfx.freeze();
   // The imposter who just froze someone gets a short frost flash.
   if (view.frozenBlocks.length > prev.frozenBlocks.length && view.you.role === 'saboteur' && view.you.freezeIn > (prev.you?.freezeIn ?? 0)) state.frostUntil = performance.now() + 600;
-  if (view.you.tasks.filter((t) => t.done).length > (prev.you?.tasks ?? []).filter((t) => t.done).length) sfx.task();
+  const steps = (you) => (you?.tasks ?? []).reduce((n, t) => n + t.step, 0);
+  if (steps(view.you) > steps(prev.you)) sfx.task();
   if (!!view.you.inTunnel !== !!prev.you?.inTunnel || (view.you.inTunnel && view.you.inTunnel !== prev.you.inTunnel)) sfx.hatch();
 }
 

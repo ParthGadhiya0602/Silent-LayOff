@@ -61,7 +61,7 @@ function joinScreen(state) {
 const helpGuide = (settings) => `<div class="panel help">
   <h2>How to play</h2>
   <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Imposter</b> (two with 7+ players, three with 11+), and imposters know each other.</p>
-  <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
+  <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. <b>Long</b> tasks have two steps in two rooms. <b>Everyone</b> tasks are on every player's list, so someone faking a task nobody else has is suspicious. Some tasks are <b>visual</b>: when crew finish them a green beam lights up for everyone nearby, which proves that player is crew. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
   <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
   <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
@@ -82,6 +82,10 @@ const SETTING_LABELS = {
   meetings: ['Meetings each', (v) => v],
   meetingCooldownMs: ['Meeting cooldown', (v) => `${v / 1000}s`],
   anonymousVotes: ['Anonymous votes', (v) => (v ? 'On' : 'Off')],
+  commonTasks: ['Common tasks', (v) => v],
+  longTasks: ['Long tasks', (v) => v],
+  shortTasks: ['Short tasks', (v) => (v === 'auto' ? 'Auto' : v)],
+  visualTasks: ['Visual tasks', (v) => (v ? 'On' : 'Off')],
 };
 function settingsBlock(view, isHost) {
   return Object.entries(SETTING_CHOICES).map(([key, choices]) => {
@@ -150,7 +154,8 @@ function sabotageAlert(view) {
 function taskList(you) {
   const sab = you.role === 'saboteur';
   return `<div class="panel tasks"><b>${sab ? 'Fake tasks' : 'Tasks'}</b>${you.tasks.map((t) =>
-    `<div class="${t.done ? 'done' : ''}">${t.done ? '✔' : '•'} ${esc(t.label)} <span class="muted">${esc(ROOM_NAMES.get(t.room) ?? '')}</span></div>`).join('')}</div>`;
+    `<div class="${t.done ? 'done' : ''}">${t.done ? '✔' : '•'} ${esc(t.label)}${t.steps > 1 ? ` (${Math.min(t.step + 1, t.steps)}/${t.steps})` : ''}
+      <span class="muted">${esc(ROOM_NAMES.get(t.room) ?? '')}${t.kind === 'common' ? ' · everyone' : ''}</span></div>`).join('')}</div>`;
 }
 
 function taskScreen(task) {
