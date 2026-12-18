@@ -24,7 +24,7 @@ const FURNITURE = {
   cupboard: [2.0, '#7a5c3e'], sofa: [0.65, '#5a6fb0'], 'small-table': [0.45, '#8a6a4a'], counter: [0.95, '#e0ddd5'],
   'water-purifier': [1.3, '#cfe8ff'], 'server-rack': [2.2, '#1d2030'], 'ac-unit': [0.45, '#e8e8e8', 1.0],
   ups: [1.1, '#30333f'], fridge: [1.9, '#f2f2f2'], beanbag: [0.45, '#e0703a'], foosball: [0.9, '#2f8f4e'],
-  oven: [0.95, '#3a3a3a'], shelf: [1.5, '#a07850'], 'admin-table': [0.9, '#2a3550'],
+  oven: [0.95, '#3a3a3a'], shelf: [1.5, '#a07850'], 'admin-table': [0.9, '#2a3550'], 'standup-desk': [1.0, '#3a3f5c'],
 };
 // kind: [height, colour, fixed base or null (= on top of whatever it sits on), emissive colour]
 const DECOR = {
@@ -33,6 +33,7 @@ const DECOR = {
   monitor: [0.35, '#111111', null, '#223366'], plant: [0.5, '#2e8b3e', null], 'first-aid': [0.4, '#cc2222', 0.8],
   sink: [0.05, '#99aabb', null], plates: [0.12, '#f4f4f4', null],
   'admin-screen': [0.04, '#3a8cff', null, '#3a8cff'], 'vitals-screen': [0.9, '#111111', 0.6, '#33ff88'], 'door-sensor': [0.3, '#222222', 1.5, '#ff3344'],
+  'standup-button': [0.25, '#cc1122', null, '#ff2233'],
 };
 
 function glowTexture() {
@@ -84,6 +85,13 @@ function buildOffice(scene) {
   floor.position.set(MAP.width / 2, 0, MAP.height / 2);
   floor.receiveShadow = true;
   scene.add(floor);
+  // The Break Room floor (the common area south of the office), warm wood so it reads as a different place.
+  const L = MAP.lobby;
+  const lobbyFloor = new THREE.Mesh(new THREE.PlaneGeometry(L.w, L.h), new THREE.MeshLambertMaterial({ color: '#5a4636' }));
+  lobbyFloor.rotation.x = -Math.PI / 2;
+  lobbyFloor.position.set(L.x + L.w / 2, 0.01, L.y + L.h / 2);
+  lobbyFloor.receiveShadow = true;
+  scene.add(lobbyFloor);
   // The street outside the Arena's glass wall, with three lamps.
   const glassWall = MAP.walls.find((w) => w.glass);
   const street = new THREE.Mesh(new THREE.PlaneGeometry(16, glassWall.h + 10), new THREE.MeshLambertMaterial({ color: '#1b1d24' }));
@@ -483,7 +491,9 @@ export function initRenderer(canvas) {
   }
   const roomLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'roomtags' }), document.getElementById('ui'));
   Object.assign(roomLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
-  const roomTags = MAP.rooms.filter((r) => r.name).map((r) => {
+  // Room names, plus the Break Room and a tag on the stand-up desk so everyone finds the button.
+  const tagged = [...MAP.rooms.filter((r) => r.name), MAP.lobby, { name: 'Stand-up', x: MAP.table.x - 0.8, y: MAP.table.y - 2 }];
+  const roomTags = tagged.map((r) => {
     const el = roomLayer.appendChild(Object.assign(document.createElement('div'), { className: 'roomtag', textContent: r.name }));
     return { el, at: new THREE.Vector3(r.x + 0.8, 0, r.y + 0.8) }; // top-left corner: clear of tables and of players at the centre
   });

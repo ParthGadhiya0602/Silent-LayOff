@@ -28,11 +28,12 @@ test('no spawn or seat overlaps a solid', () => {
   for (const p of [...MAP.spawns, ...MAP.seats]) assert.equal(blocked(p.x, p.y), false, JSON.stringify(p));
 });
 
-test('spawns on the production floor, table and seats inside the Arena', () => {
-  for (const p of MAP.spawns) assert.ok(inside(p, room('production')), JSON.stringify(p));
-  const arena = room('arena');
-  assert.ok(inside(MAP.table, arena) && inside({ x: MAP.table.x + MAP.table.w, y: MAP.table.y + MAP.table.h }, arena));
-  for (const p of MAP.seats) assert.ok(inside(p, arena), JSON.stringify(p));
+test('stand-up desk, spawns and seats on the production floor; Break Room spawns are clear', () => {
+  const prod = room('production');
+  assert.ok(inside(MAP.table, prod) && inside({ x: MAP.table.x + MAP.table.w, y: MAP.table.y + MAP.table.h }, prod));
+  for (const p of [...MAP.spawns, ...MAP.seats]) assert.ok(inside(p, prod), JSON.stringify(p));
+  assert.equal(MAP.lobby.spawns.length, MAX_PLAYERS);
+  for (const p of MAP.lobby.spawns) assert.ok(inside(p, MAP.lobby) && !blocked(p.x, p.y), JSON.stringify(p));
 });
 
 test('every door from the spec table is a gap at least 3 units wide', () => {

@@ -40,7 +40,7 @@ export function addPlayer(game, rawName, socketId, now) {
   const counted = [...game.players.values()].filter((p) => p.connected || p.inRound).length;
   if (counted >= MAX_PLAYERS) return { ok: false, error: 'room-full' };
   const used = new Set([...game.players.values()].map((p) => p.color));
-  const spawn = MAP.spawns[game.players.size % MAP.spawns.length];
+  const spawn = MAP.lobby.spawns[game.players.size % MAP.lobby.spawns.length]; // the Break Room
   game.players.set(id, {
     id, name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], socketId, connected: true, joinedAt: now,
     x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },

@@ -29,7 +29,7 @@ export function startRound(game, byId, now, rng = Math.random) {
   const sabCount = Math.max(1, Math.min(wanted === 'auto' ? (players.length >= 11 ? 3 : players.length >= 7 ? 2 : 1) : wanted, Math.floor((players.length - 1) / 2)));
   const common = pickCommon(game.settings, rng);
   order.forEach((p, i) => {
-    const spawn = MAP.spawns[i % MAP.spawns.length];
+    const spawn = MAP.spawns[Math.floor((i * MAP.spawns.length) / order.length)]; // spread evenly round the stand-up desk
     Object.assign(p, {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
@@ -121,7 +121,7 @@ export function checkWin(game, now) {
 export function endRound(game) {
   for (const p of all(game)) if (!p.connected) game.players.delete(p.id);
   all(game).forEach((p, i) => {
-    const spawn = MAP.spawns[i % MAP.spawns.length];
+    const spawn = MAP.lobby.spawns[i % MAP.lobby.spawns.length]; // back to the Break Room
     Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 }, tasks: [], inTunnel: null, watching: false, device: null, ejected: false });
   });
   Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null, sabotage: null, hatchFlaps: [], doorLocks: [] });

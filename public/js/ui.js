@@ -89,6 +89,12 @@ function settingsBlock(view, isHost) {
   }).join('');
 }
 
+// Host settings in a pop-up over the Break Room; everyone else sees them read-only.
+const settingsPopup = (view, isHost) => `<div class="modal" data-action="settings"><div class="panel settingspop" data-action="stay">
+    <div class="maphead"><b>${isHost ? 'Game settings' : 'Game settings (the host picks these)'}</b><button data-action="settings">Done</button></div>
+    <div class="settings">${settingsBlock(view, isHost)}</div>
+  </div></div>`;
+
 function lobby(view, state) {
   const connected = view.players.filter((p) => p.connected);
   const host = view.players.find((p) => p.id === view.hostId);
@@ -108,10 +114,10 @@ function lobby(view, state) {
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
     <div class="muted">Your colour</div>
     <div class="colors">${colors}</div>
-    <div class="settings">${settingsBlock(view, isHost)}</div>
+    <button class="settingsbtn" data-action="settings">${isHost ? 'Game settings' : 'View settings'}</button>
     ${start}
-    <div class="muted" style="margin-top:10px">Walk around: WASD / arrows, or drag on the left of the screen.</div>
-  </div>`;
+    <div class="muted" style="margin-top:10px">You're in the Break Room. Walk around: WASD / arrows, or drag on the left of the screen.</div>
+  </div>${state.settings ? settingsPopup(view, isHost) : ''}`;
 }
 
 function reveal(view) {
@@ -187,7 +193,7 @@ function cctvScreen(state) {
   return frames + '<div class="actions"><button data-action="cctvOff">Close cameras <small>E</small></button></div>';
 }
 
-// The office map: rooms, the meeting table, you, your unfinished tasks, and sabotage fix points.
+// The office map: rooms, the stand-up desk, you, your unfinished tasks, and sabotage fix points.
 function mapScreen(view) {
   const you = view.you;
   const me = view.players.find((p) => p.id === you.id);

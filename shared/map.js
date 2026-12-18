@@ -143,15 +143,11 @@ for (const cx of [1860, 1923, 1987, 2045]) {
 }
 chair(1795, 128);
 d('tv', 1840, 4, 120, 6);
-// Arena: two meeting tables with 6 chairs each, foosball, L-sofa with a small table, TV on the top wall
+// Arena: two tables with 6 chairs each, foosball, L-sofa with a small table, TV on the top wall
 const seatsAround = (x) => [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]];
 const arenaTable = (x) => {
   f('table', x, 100, 65, 135);
-  // These chairs are meeting seats: players get seated on them, so they don't block movement.
-  for (const [cx, cy] of seatsAround(x)) {
-    chair(cx, cy);
-    furniture.at(-1).seat = true;
-  }
+  for (const [cx, cy] of seatsAround(x)) chair(cx, cy);
 };
 arenaTable(2155);
 arenaTable(2305);
@@ -259,8 +255,33 @@ const cameras = [
   { id: 'cam-6', label: 'Gulzar · Pantry · Arena', mount: { x: 104.25, y: 24 } },
 ].map((c, i) => ({ ...c, x: ((i % 3) + 0.5) * k(2420 / 3), y: (i < 3 ? 0.5 : 1.5) * k(835 / 2) }));
 
-// Meeting table: the Arena's left table. Seats: around both Arena tables, plus three between them.
-const table = pt({ x: 2155, y: 100, w: 65, h: 135 });
+// Stand-up desk: the emergency button in the middle of the office, so nobody is much further from it than anyone else.
+// Rounds start, and every stand-up ends, with all players in a ring around it.
+const table = { x: 1185, y: 350, w: 50, h: 50 };
+f('standup-desk', table.x, table.y, table.w, table.h);
+d('standup-button', table.x + 14, table.y + 14, 22, 22);
+const ring = Array.from({ length: 15 }, (_, i) => {
+  const a = (i / 15) * Math.PI * 2 - Math.PI / 2;
+  return pt({ x: table.x + table.w / 2 + Math.cos(a) * 130, y: table.y + table.h / 2 + Math.sin(a) * 62 });
+});
+
+// Break Room: the common area south of the office where everyone waits between rounds. It has no door into the office:
+// the round start moves everyone to the ring above, and the end of a round brings everyone back here.
+const lobbyPx = { x: 1000, y: 920, w: 420, h: 240 };
+hWall(lobbyPx.x, lobbyPx.x + lobbyPx.w, lobbyPx.y);
+hWall(lobbyPx.x, lobbyPx.x + lobbyPx.w, lobbyPx.y + lobbyPx.h);
+vWall(lobbyPx.x, lobbyPx.y, lobbyPx.y + lobbyPx.h);
+vWall(lobbyPx.x + lobbyPx.w, lobbyPx.y, lobbyPx.y + lobbyPx.h);
+f('sofa', 1020, 940, 130, 42);
+f('sofa', 1270, 940, 130, 42);
+f('small-table', 1180, 1040, 60, 40);
+f('counter', 1020, 1110, 120, 36);
+d('coffee-machine', 1040, 1115, 20, 16);
+f('water-purifier', 1380, 1120, 24, 24);
+d('plant', 1160, 935, 20, 20);
+d('plant', 1250, 935, 20, 20);
+const lobbySpawns = Array.from({ length: 15 }, (_, i) => pt({ x: 1080 + (i % 5) * 65, y: 1010 + Math.floor(i / 5) * 40 }))
+  .map((p, i) => (i === 7 ? pt({ x: 1150, y: 1110 }) : p)); // the middle slot sits on the small table, so move it aside
 
 export const MAP = {
   width: k(2420),
@@ -286,9 +307,9 @@ export const MAP = {
   doors,
   furniture,
   decor,
-  // In the open strip of the production floor between the lounge and the desks.
-  spawns: Array.from({ length: 15 }, (_, i) => pt({ x: 560 + i * 72, y: 370 })),
-  table,
+  spawns: ring,
+  table: pt(table),
+  lobby: { ...pt(lobbyPx), name: 'Break Room', spawns: lobbySpawns },
   stations,
   taskKinds,
   hatches,
@@ -297,7 +318,7 @@ export const MAP = {
   devices,
   sensors,
   cameras,
-  seats: [...seatsAround(2155), ...seatsAround(2305), [2262, 145], [2262, 200], [2262, 260]].map(([x, y]) => pt({ x, y })),
+  seats: ring,
 };
 // Rooms an imposter can lock: every doorway touching the room shuts.
 MAP.lockable = ['operations', 'server', 'debug', 'suits', 'khusro', 'war', 'arena', 'gulzar', 'pantry'].map((id) => {
@@ -305,6 +326,5 @@ MAP.lockable = ['operations', 'server', 'debug', 'suits', 'khusro', 'war', 'aren
   return { id, name: r.name, doors: doors.filter((d) => d.x < r.x + r.w && d.x + d.w > r.x && d.y < r.y + r.h && d.y + d.h > r.y) };
 });
 
-// Everything that blocks movement, chairs included (players walk around furniture, never over it),
-// except the Arena chairs players are seated on in meetings.
-export const SOLIDS = [...walls, ...furniture.filter((o) => !o.seat)];
+// Everything that blocks movement, chairs included: players walk around furniture, never over it.
+export const SOLIDS = [...walls, ...furniture];

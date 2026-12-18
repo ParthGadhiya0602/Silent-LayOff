@@ -93,6 +93,7 @@ socket.on('state', (view) => {
   const p = me(view);
   if (!view.you?.watching) state.camZoom = null;
   if (view.phase !== 'play') state.map = false;
+  if (view.phase !== 'lobby') state.settings = false;
   if (state.task && (view.phase !== 'play' || !p || Math.hypot(p.x - state.task.x, p.y - state.task.y) > USE_RANGE + 0.5)) state.task = null;
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
@@ -166,6 +167,10 @@ function finishTask() {
 const actions = {
   color: (c) => send('color', { color: c }),
   start: () => send('start'),
+  settings: () => {
+    state.settings = !state.settings;
+    renderUI(state);
+  },
   freeze: () => send('freeze'),
   report: () => send('report'),
   meeting: () => send('meeting'),

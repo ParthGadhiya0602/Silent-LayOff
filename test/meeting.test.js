@@ -7,7 +7,7 @@ import { MAP } from '../shared/map.js';
 import { DISCUSSION_MS, VOTING_MS, EJECT_MS, FREEZE_COOLDOWN_MS } from '../shared/constants.js';
 import { startedGame, saboteurs, crew } from './helpers.js';
 
-const atTable = (p) => { p.x = MAP.table.x - 1.5; p.y = MAP.table.y + 5; };
+const atTable = (p) => { p.x = MAP.table.x - 1.5; p.y = MAP.table.y + MAP.table.h / 2; };
 
 // Started game with one crew frozen at (60, 27); returns { g, s, frozen, others }.
 function withFrozen(n = 5) {

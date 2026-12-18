@@ -41,9 +41,9 @@ test('reveal lasts 3 s then play', () => {
 
 test('movement speed in open floor', () => {
   const g = startedGame(4); const p = g.players.get('p1');
-  p.x = 56; p.y = 18.9; setInput(g, 'p1', { x: 1, y: 0 }); // walking area
+  p.x = 40; p.y = 18.9; setInput(g, 'p1', { x: 1, y: 0 }); // walking area west of the stand-up desk
   tick(g, 1000, 1000);
-  assert.ok(Math.abs(p.x - (56 + PLAYER_SPEED)) < 1e-9, `x=${p.x}`);
+  assert.ok(Math.abs(p.x - (40 + PLAYER_SPEED)) < 1e-9, `x=${p.x}`);
 });
 
 test('wall stops a living player, ghost walks through', () => {

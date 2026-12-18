@@ -243,3 +243,10 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 
 .doorpick { flex-wrap: wrap; max-width: 360px; justify-content: flex-end; }
 .doorpick button { padding: 6px 8px; font-size: 12px; text-transform: none; }
+
+/* Game settings pop-up over the lobby. */
+.settingsbtn { width: 100%; margin: 4px 0 12px; }
+.modal { position: absolute; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.settingspop { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; cursor: default; }
+.settingspop .settings { margin: 10px 0 0; }
+.settingspop .maphead { display: flex; align-items: center; justify-content: space-between; }

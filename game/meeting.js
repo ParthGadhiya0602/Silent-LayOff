@@ -31,8 +31,9 @@ export function tryCallMeeting(game, playerId, now) {
 export function startMeeting(game, callerId, foundId, now) {
   game.meeting = { callerId, foundId, votes: new Map(), ready: new Set(), chat: [] };
   Object.assign(game, { frozenBlocks: [], sabotage: null, hatchFlaps: [], doorLocks: [] }); // a meeting cancels any sabotage
-  all(game).filter((p) => p.inRound).forEach((p, i) => {
-    const seat = MAP.seats[i % MAP.seats.length];
+  const seated = all(game).filter((p) => p.inRound);
+  seated.forEach((p, i) => {
+    const seat = MAP.seats[Math.floor((i * MAP.seats.length) / seated.length)]; // spread evenly round the stand-up desk
     Object.assign(p, { x: seat.x, y: seat.y, dir: { x: 0, y: 0 }, inTunnel: null, watching: false });
   });
   Object.assign(game, { phase: 'discussion', phaseEndsAt: now + game.settings.discussionMs });
