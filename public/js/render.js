@@ -570,6 +570,7 @@ export function initRenderer(canvas) {
   const snaps = []; // [{ t, pos: Map(id -> {x, y}) }]
   let view = null;
   let local = null; // predicted own position
+  const trail = []; // recent predicted positions [{ t, x, y }], to compare with the server's (older) view of us
   let localDir = { x: 0, y: 0 };
   let spectateIdx = 0;
   let lastFrame = performance.now();
@@ -622,12 +623,15 @@ export function initRenderer(canvas) {
       const moving = v.phase === 'play' || v.phase === 'lobby';
       if (!local || !moving || prevPhase !== v.phase) local = { x: me.x, y: me.y };
       else {
-        const err = Math.hypot(me.x - local.x, me.y - local.y);
+        // The server's position is one round trip old. Compare it with where we were recently (our trail),
+        // not only where we are now, or a slow connection would snap us back every tick and on every stop.
+        const still = !localDir.x && !localDir.y;
+        const err = Math.min(Math.hypot(me.x - local.x, me.y - local.y), ...trail.map((q) => Math.hypot(me.x - q.x, me.y - q.y)));
         // Standing still, glide onto the server's position: it keeps walking a tick after you let go,
         // and without this the small gaps would add up until a visible jump.
-        const still = !localDir.x && !localDir.y;
         if (err > 2) local = { x: me.x, y: me.y };
-        else if (err > 1.5 || (still && err > 0.01)) {
+        // Just stopped, the server is still catching up along our trail: wait. Once the trail has aged out, settle exactly.
+        else if (err > 1.5 || (still && (trail.length ? err > 0.25 : Math.hypot(me.x - local.x, me.y - local.y) > 0.01))) {
           local.x += (me.x - local.x) * 0.3;
           local.y += (me.y - local.y) * 0.3;
         }
@@ -659,10 +663,13 @@ export function initRenderer(canvas) {
         if (meView.alive) {
           const n = moveWithWalls(local.x, local.y, localDir.x * PLAYER_SPEED * dt, localDir.y * PLAYER_SPEED * dt, PLAYER_RADIUS, solids);
           local = n;
+          trail.push({ t: now, x: n.x, y: n.y });
         } else {
           local = { x: local.x + localDir.x * GHOST_SPEED * dt, y: local.y + localDir.y * GHOST_SPEED * dt };
+          trail.push({ t: now, ...local });
         }
       }
+      while (trail.length && now - trail[0].t > 1000) trail.shift(); // shortcut: handles round trips up to 1 s
 
       // Who the camera follows.
       let focus;
