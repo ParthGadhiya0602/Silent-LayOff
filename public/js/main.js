@@ -1,7 +1,7 @@
 // Connects to the server, keeps the latest view, and wires input, UI and renderer together.
 import { initRenderer } from './render.js';
 import { initInput } from './input.js';
-import { renderUI, abilities } from './ui.js';
+import { renderUI, abilities, roomList } from './ui.js';
 import { sfx, toggleMute } from './sound.js';
 import { USE_RANGE } from '/shared/constants.js';
 import { BUILD } from '/shared/build.js';
@@ -13,6 +13,8 @@ const state = {
   // Per-tab name first (several tabs on one laptop), then the last name used on this device.
   name: sessionStorage.getItem('ns-joined') ?? localStorage.getItem('ns-name') ?? '',
   code: localStorage.getItem('ns-code') ?? '', // room code for a public link
+  room: sessionStorage.getItem('ns-room') ?? localStorage.getItem('ns-room') ?? 'floor-1', // which floor to join
+  rooms: [],
   view: null,
   myVote: null,
   meetingKey: 0,
@@ -24,7 +26,7 @@ const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
 
 function join(name, auto = false) {
-  socket.emit('join', { name, code: state.code }, (r) => {
+  socket.emit('join', { name, code: state.code, room: state.room }, (r) => {
     if (r.ok || r.error === 'already-joined') {
       Object.assign(state, { joined: true, joinError: null, name });
       localStorage.setItem('ns-name', name);
@@ -33,6 +35,8 @@ function join(name, auto = false) {
       const look = JSON.parse(localStorage.getItem('ns-look') || '{}');
       for (const [key, value] of Object.entries(look)) socket.emit('look', { key, value });
       sessionStorage.setItem('ns-joined', name);
+      sessionStorage.setItem('ns-room', state.room);
+      localStorage.setItem('ns-room', state.room);
     } else if (auto && r.error === 'name-taken') {
       // The server hasn't noticed the old connection dropped yet; try again shortly.
       clearTimeout(rejoinTimer);
@@ -49,6 +53,13 @@ function join(name, auto = false) {
 let serverBuild = null;
 socket.on('build', (b) => {
   serverBuild = b;
+});
+socket.on('rooms', (rooms) => {
+  state.rooms = rooms;
+  // Refresh just the floor list, so the join form keeps what's being typed.
+  const list = document.querySelector('.roomlist');
+  if (list) list.innerHTML = roomList(state);
+  else if (!state.joined) renderUI(state);
 });
 socket.on('needsCode', (needed) => {
   state.needsCode = needed;
@@ -182,6 +193,17 @@ const actions = {
     const [key, value] = arg.split('|');
     send('look', { key, value });
     localStorage.setItem('ns-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('ns-look') || '{}'), [key]: value }));
+  },
+  pickRoom: (id) => {
+    state.room = id;
+    document.querySelector('.roomlist').innerHTML = roomList(state);
+  },
+  leave: () => {
+    send('leave');
+    Object.assign(state, { joined: false, view: null, settings: false, customise: false });
+    sessionStorage.removeItem('ns-joined');
+    sessionStorage.removeItem('ns-room');
+    renderUI(state);
   },
   endGame: () => {
     if (performance.now() < state.confirmEndUntil) {

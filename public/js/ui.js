@@ -19,6 +19,8 @@ const ERRORS = {
   'room-full': `The office is full (${MAX_PLAYERS} players).`,
   'code-wrong': 'Wrong room code. Ask the host for it.',
   'already-joined': 'Already joined.',
+  'room-invalid': 'Pick a floor.',
+  'host-taken': 'This floor already has a host. Pick another floor.',
   'name-reserved': 'That name is reserved. Pick another.',
 };
 
@@ -61,11 +63,19 @@ export function abilities(view) {
   return can;
 }
 
+// Floor picker: players on each floor and whether its game has started. Updated in place once a second.
+export function roomList(state) {
+  return (state.rooms ?? []).map((r) => `<button type="button" class="room ${r.id === state.room ? 'on' : ''}" data-action="pickRoom" data-arg="${r.id}">
+      <b>${esc(r.name)}</b><span>${r.players} player${r.players === 1 ? '' : 's'}</span>
+      <span class="${r.started ? 'busy' : 'open'}">${r.started ? 'Game on: join to watch' : 'Waiting to start'}</span></button>`).join('');
+}
+
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
     <div class="title"><h1>SILENT LAYOFFS</h1><h2>The Corporate Survival Game</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
     ${state.needsCode?.room || state.needsCode?.host ? `<input name="code" maxlength="24" placeholder="${state.needsCode.room ? 'Code' : 'Code (optional)'}" value="${esc(state.code ?? '')}" autocomplete="off">` : ''}
+    <div class="roomlist">${roomList(state)}</div>
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
     ${HELP_LINK}
@@ -115,6 +125,7 @@ function lobby(view, state) {
     : `<div class="muted">Waiting for ${esc(host?.name ?? 'the host')} to start…</div>`;
   return `<div class="panel lobby">
     <h1>SILENT LAYOFFS</h1>
+    <div class="floor">${esc(view.room ?? '')} <button class="small" data-action="leave">Change floor</button></div>
     ${HELP_LINK}
     <div class="muted">Invite link: <b>${esc(view.joinUrl ?? location.origin)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>

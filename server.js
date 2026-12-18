@@ -49,7 +49,6 @@ const ROOM_CODE = (env.ROOM_CODE ?? '').trim().toLowerCase();
 const HOST_CODE = (env.HOST_CODE ?? '').trim().toLowerCase();
 
 export function startServer(port = PORT) {
-  const game = createGame();
   const lan = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
   const server = http.createServer(async (req, res) => {
     try {
@@ -63,60 +62,86 @@ export function startServer(port = PORT) {
     }
   });
   const io = new Server(server);
-  const playerOf = (socket) => [...game.players.values()].find((p) => p.socketId === socket.id && p.connected)?.id;
+  // Three floors: separate games on the same map. A socket belongs to at most one floor (socket.data.room).
+  const rooms = [1, 2, 3].map((n) => ({ id: `floor-${n}`, name: `Floor ${n}`, game: createGame() }));
+  const playerOf = (socket, game) => [...game.players.values()].find((p) => p.socketId === socket.id && p.connected)?.id;
+  // What the join screen shows: players on each floor, whether a game is on, and whether it has a host.
+  const roomList = () => rooms.map(({ id, name, game }) => {
+    const here = [...game.players.values()].filter((p) => p.connected);
+    return { id, name, players: here.length, started: game.phase !== 'lobby', hasHost: here.some((p) => p.id === game.hostId) };
+  });
 
   io.on('connection', (socket) => {
     socket.emit('build', BUILD);
     socket.emit('needsCode', { room: !!ROOM_CODE, host: !!HOST_CODE });
+    socket.emit('rooms', roomList());
     socket.on('join', (msg, ack) => {
+      const room = rooms.find((r) => r.id === msg?.room);
+      const game = room?.game;
       // On a public link, ROOM_CODE keeps strangers out: players must type it to join.
       const code = String(msg?.code ?? '').trim().toLowerCase();
       const isHostCode = !!HOST_CODE && code === HOST_CODE;
       const codeOk = !ROOM_CODE || code === ROOM_CODE || isHostCode; // the host code also opens the room
-      const r = playerOf(socket) ? { ok: false, error: 'already-joined' }
+      const hostHere = game && game.players.get(game.hostId)?.connected;
+      const r = socket.data.room ? { ok: false, error: 'already-joined' }
+        : !room ? { ok: false, error: 'room-invalid' }
         : !codeOk ? { ok: false, error: 'code-wrong' }
+        : isHostCode && hostHere ? { ok: false, error: 'host-taken' } // one host per floor
         : addPlayer(game, msg?.name, socket.id, Date.now(), !HOST_CODE || isHostCode);
+      if (r.ok) socket.data.room = room;
       if (typeof ack === 'function') ack(r);
     });
+    // Back to the floor picker (lobby only, so a game in progress is never left a player short).
+    socket.on('leave', () => {
+      const game = socket.data.room?.game;
+      if (!game || game.phase !== 'lobby') return;
+      removeSocket(game, socket.id);
+      socket.data.room = null;
+    });
     const act = (event, fn) => socket.on(event, (msg) => {
-      const id = playerOf(socket);
+      const game = socket.data.room?.game;
+      const id = game && playerOf(socket, game);
       if (!id) return;
       try {
-        fn(id, msg, Date.now());
+        fn(game, id, msg, Date.now());
       } catch (e) {
         console.error(`Ignored bad '${event}' message:`, e.message); // one bad client must not stop the game
       }
     });
-    act('color', (id, msg) => setColor(game, id, msg?.color));
-    act('look', (id, msg) => setLook(game, id, msg));
-    act('start', (id, _msg, now) => startRound(game, id, now));
-    act('endGame', (id, _msg, now) => hostEndGame(game, id, now));
-    act('input', (id, msg) => setInput(game, id, msg));
-    act('freeze', (id, _msg, now) => tryFreeze(game, id, now));
-    act('report', (id, _msg, now) => tryReport(game, id, now));
-    act('meeting', (id, _msg, now) => tryCallMeeting(game, id, now));
-    act('vote', (id, msg, now) => castVote(game, id, msg?.target, now));
-    act('ready', (id, _msg, now) => readyToVote(game, id, now));
-    act('chat', (id, msg, now) => sendChat(game, id, msg?.text, now));
-    act('settings', (id, msg) => setSettings(game, id, msg));
-    act('task', (id, msg, now) => completeTask(game, id, msg?.station, now));
-    act('sabotage', (id, msg, now) => trySabotage(game, id, msg?.kind, now));
-    act('lockDoors', (id, msg, now) => tryLockDoors(game, id, msg?.room, now));
-    act('hatch', (id, _msg, now) => useHatch(game, id, now));
-    act('hatchNext', (id) => nextHatch(game, id));
-    act('cctv', (id, msg) => setWatching(game, id, msg?.on === true));
-    act('device', (id, msg) => setDevice(game, id, typeof msg?.name === 'string' ? msg.name : null));
-    socket.on('disconnect', () => removeSocket(game, socket.id));
+    act('color', (game, id, msg) => setColor(game, id, msg?.color));
+    act('look', (game, id, msg) => setLook(game, id, msg));
+    act('start', (game, id, _msg, now) => startRound(game, id, now));
+    act('endGame', (game, id, _msg, now) => hostEndGame(game, id, now));
+    act('input', (game, id, msg) => setInput(game, id, msg));
+    act('freeze', (game, id, _msg, now) => tryFreeze(game, id, now));
+    act('report', (game, id, _msg, now) => tryReport(game, id, now));
+    act('meeting', (game, id, _msg, now) => tryCallMeeting(game, id, now));
+    act('vote', (game, id, msg, now) => castVote(game, id, msg?.target, now));
+    act('ready', (game, id, _msg, now) => readyToVote(game, id, now));
+    act('chat', (game, id, msg, now) => sendChat(game, id, msg?.text, now));
+    act('settings', (game, id, msg) => setSettings(game, id, msg));
+    act('task', (game, id, msg, now) => completeTask(game, id, msg?.station, now));
+    act('sabotage', (game, id, msg, now) => trySabotage(game, id, msg?.kind, now));
+    act('lockDoors', (game, id, msg, now) => tryLockDoors(game, id, msg?.room, now));
+    act('hatch', (game, id, _msg, now) => useHatch(game, id, now));
+    act('hatchNext', (game, id) => nextHatch(game, id));
+    act('cctv', (game, id, msg) => setWatching(game, id, msg?.on === true));
+    act('device', (game, id, msg) => setDevice(game, id, typeof msg?.name === 'string' ? msg.name : null));
+    socket.on('disconnect', () => socket.data.room && removeSocket(socket.data.room.game, socket.id));
   });
 
   let last = Date.now();
+  let ticks = 0;
   const loop = setInterval(() => {
     const now = Date.now();
-    tick(game, now, now - last);
-    last = now;
-    for (const p of game.players.values()) {
-      if (p.connected) io.to(p.socketId).emit('state', { ...viewFor(game, p.id, now), joinUrl });
+    for (const { game, name } of rooms) {
+      tick(game, now, now - last);
+      for (const p of game.players.values()) {
+        if (p.connected) io.to(p.socketId).emit('state', { ...viewFor(game, p.id, now), joinUrl, room: name });
+      }
     }
+    last = now;
+    if (++ticks % TICK_HZ === 0) io.emit('rooms', roomList()); // once a second, for the join screen
   }, 1000 / TICK_HZ);
 
   let joinUrl = null;

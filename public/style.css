@@ -271,3 +271,14 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 /* Host's End game button, under Sound on. Turns red while waiting for the second tap. */
 .endgame { position: absolute; top: 48px; right: 12px; padding: 6px 10px; font-size: 12px; }
 .endgame.confirm { background: #a3242b; border-color: #ff6b6b; }
+
+/* Floor picker on the join screen, and the floor name in the lobby. */
+.roomlist { display: grid; gap: 6px; }
+.roomlist .room { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 8px 10px; text-transform: none; }
+.roomlist .room b { font-size: 14px; }
+.roomlist .room span:last-child { grid-column: 1 / -1; font-size: 11px; }
+.roomlist .room.on { outline: 3px solid #fff; }
+.roomlist .busy { color: #ff9b9b; }
+.roomlist .open { color: #8fe9a8; }
+.lobby .floor { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; font-weight: bold; }
+.lobby .floor .small { padding: 4px 8px; font-size: 11px; }
