@@ -28,6 +28,15 @@ export const SETTING_CHOICES = {
   saboteurs: ['auto', 1, 2, 3],
   freezeCooldownMs: [15000, 25000, 35000],
   discussionMs: [30000, 45000, 60000],
+  crewVision: [0.5, 0.75, 1, 1.25, 1.5], // times VISION_RADIUS
+  imposterVision: [1, 1.25, 1.5, 2],
+  meetings: [0, 1, 2, 3], // emergency meetings each player may call per round
+  meetingCooldownMs: [0, 15000, 30000], // after the round starts and after each meeting
+  anonymousVotes: [false, true],
+};
+export const DEFAULT_SETTINGS = {
+  saboteurs: 'auto', freezeCooldownMs: 25000, discussionMs: 45000, crewVision: 1, imposterVision: 1.5,
+  meetings: 1, meetingCooldownMs: 15000, anonymousVotes: false,
 };
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 15;

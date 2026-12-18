@@ -33,7 +33,7 @@ export function abilities(view) {
   if (you.inTunnel) return { ...none, use: { kind: 'out', label: 'Climb out' } };
   const can = {
     report: view.frozenBlocks.some((b) => near(b, REPORT_RANGE)),
-    meeting: you.meetingCallsLeft > 0 && !view.sabotage && circleRectOverlap(me.x, me.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table),
+    meeting: you.meetingCallsLeft > 0 && you.meetingIn === 0 && view.sabotage?.kind !== 'overheat' && circleRectOverlap(me.x, me.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table),
     freeze: sab && you.freezeIn === 0 &&
       view.players.some((p) => p.id !== me.id && p.inRound && p.alive && !p.inTunnel && !view.partners.includes(p.name) && near(p, FREEZE_RANGE)),
     hatch: sab && MAP.hatches.some((h) => near(h, USE_RANGE)),
@@ -65,7 +65,7 @@ const helpGuide = (settings) => `<div class="panel help">
   <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
   <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
-  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
+  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or meeting starts, and not while the servers overheat. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
   <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the meeting table.</p>
   <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
   <p><b>Winning.</b> Crew win when the task bar is full or every imposter is ejected. Imposters win when they equal the crew left, or when the servers overheat.</p>
@@ -77,6 +77,11 @@ const SETTING_LABELS = {
   saboteurs: ['Imposters', (v) => (v === 'auto' ? 'Auto' : v)],
   freezeCooldownMs: ['Freeze cooldown', (v) => `${v / 1000}s`],
   discussionMs: ['Discussion', (v) => `${v / 1000}s`],
+  crewVision: ['Crew vision', (v) => `${v}×`],
+  imposterVision: ['Imposter vision', (v) => `${v}×`],
+  meetings: ['Meetings each', (v) => v],
+  meetingCooldownMs: ['Meeting cooldown', (v) => `${v / 1000}s`],
+  anonymousVotes: ['Anonymous votes', (v) => (v ? 'On' : 'Off')],
 };
 function settingsBlock(view, isHost) {
   return Object.entries(SETTING_CHOICES).map(([key, choices]) => {
@@ -215,11 +220,26 @@ const camWarning = (view) => (view.cctvWatched && !view.you.watching
   ? '<div class="recframe"></div><div class="panel camwarn"><span class="rec">● REC</span> CAMERAS ON <small>Someone is watching the cameras</small></div>'
   : '');
 
-function frozenScreen(you) {
-  return `<div class="frozen"><div class="center"><div>
-    <div class="role">YOU WERE FROZEN</div>
-    <div class="muted">You're a ghost now. Float through walls${you.role === 'saboteur' ? '' : ' and finish your tasks to help the crew'}.<br>Ghosts can't report or vote, and stay quiet in the room!</div>
-  </div></div></div>`;
+// A blocky character for the cutscenes, in a player's colour.
+const figure = (p, cls = '') => (p ? `<div class="figure ${cls}"><div class="head"></div><div class="body" style="background:${esc(p.color)}"></div></div>` : '');
+
+// The victim's freeze cutscene (plays once while they are stunned): the imposter fires a freeze beam
+// and the victim locks into ice. Every step is a CSS animation with its own delay.
+function frozenScreen(view) {
+  const you = view.you;
+  const mine = view.players.find((p) => p.id === you.id);
+  const flakes = Array.from({ length: 14 }, (_, i) => `<span class="flake" style="--a:${i * 26}deg;--d:${60 + (i % 4) * 25}px">✱</span>`).join('');
+  return `<div class="freeze-scene">
+    <div class="fz-streaks"></div>
+    <div class="fz-stage">
+      ${figure(you.frozenBy, 'fz-imp')}
+      <div class="fz-beam" style="--c:${esc(you.frozenBy?.color ?? '#8fe9ff')}"></div>
+      <div class="fz-victim">${figure(mine)}<div class="fz-ice"></div>
+        <svg class="fz-cracks" viewBox="0 0 100 100"><path d="M50 0 L44 30 L58 46 L40 70 L52 100 M44 30 L20 38 M58 46 L84 40 M40 70 L18 86"/></svg>${flakes}</div>
+    </div>
+    <div class="fz-title">FROZEN</div>
+    <div class="fz-sub">${you.frozenBy ? `${esc(you.frozenBy.name)} froze you. ` : ''}You're a ghost now: float through walls${you.role === 'saboteur' ? '' : ' and finish your tasks'}, and stay quiet in the room!</div>
+  </div>`;
 }
 
 function hud(view, state) {
@@ -227,7 +247,7 @@ function hud(view, state) {
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
   if (you.watching) return cctvScreen(state) + sabotageAlert(view);
   if (state.task) return taskScreen(state.task) + sabotageAlert(view) + camWarning(view);
-  if (you.stunnedIn > 0) return frozenScreen(you);
+  if (you.stunnedIn > 0) return frozenScreen(view);
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
@@ -249,11 +269,27 @@ function hud(view, state) {
       <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
     </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
   const map = state.map ? mapScreen(view) : '';
-  return `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
+  const frost = performance.now() < state.frostUntil ? '<div class="frostflash"></div>' : '';
+  return frost + `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
     + `<button class="mapbtn" data-action="map">Map <small>M</small></button>`;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;
+
+// The first seconds of a meeting: who called it, or who found whom.
+function meetingSplash(view) {
+  const m = view.meeting;
+  const caller = view.players.find((p) => p.name === m.callerName);
+  const found = m.foundName ? view.players.find((p) => p.name === m.foundName) : null;
+  return `<div class="splash ${found ? 'found' : 'called'}">
+    <div class="splash-bands"></div>
+    <div class="splash-inner">
+      <div class="splash-title">${found ? 'BODY FOUND' : 'EMERGENCY MEETING'}</div>
+      <div class="splash-figures">${figure(caller)}${found ? figure(found, 'iced') : ''}</div>
+      <div class="splash-sub">${found ? `${esc(m.callerName)} found ${esc(m.foundName)} frozen` : `${esc(m.callerName)} called a meeting`}</div>
+    </div>
+  </div>`;
+}
 
 function meetingScreen(view, state) {
   const m = view.meeting;
@@ -297,9 +333,13 @@ function ejectScreen(view, state) {
   const e = view.ejected;
   const who = e?.name ? view.players.find((p) => p.name === e.name) : null;
   const text = !e?.name ? 'No one was ejected.' : `${esc(e.name)} was ${e.wasSaboteur ? 'the imposter' : 'crew'}.`;
-  const counts = new Map();
-  for (const [, t] of view.meeting?.votes ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-  const tally = [...counts].map(([t, n]) => `${t === 'skip' ? 'Skip' : esc(view.players.find((p) => p.id === t)?.name ?? t)}: ${n}`).join(' · ');
+  // Each target with its vote count; unless votes are anonymous, the voters' colours too.
+  const byTarget = new Map();
+  for (const [v, t] of view.meeting?.votes ?? []) byTarget.set(t, [...(byTarget.get(t) ?? []), v]);
+  const tally = [...byTarget].map(([t, voters]) => {
+    const chips = voters.filter(Boolean).map((v) => swatch(view.players.find((p) => p.id === v)?.color ?? '#555')).join('');
+    return `${t === 'skip' ? 'Skip' : esc(view.players.find((p) => p.id === t)?.name ?? t)}: ${voters.length}${chips ? ` ${chips}` : ''}`;
+  }).join(' · ');
   // Key the drifter on the meeting so the animation plays once per ejection.
   return `<div class="night">${stars()}
     ${who ? `<div class="drifter" data-k="${esc(state.meetingKey)}"><div class="head"></div><div class="body" style="background:${esc(who.color)}"></div></div>` : ''}
@@ -312,6 +352,8 @@ function endScreen(view) {
   return `<div class="center"><div class="panel reveal">
     <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'CREW WIN' : 'IMPOSTERS WIN'}</div>
     <h2>Imposter${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
+    <div class="roster">${(view.roster ?? []).map((p) => `<div class="${p.alive ? '' : 'out'}">${swatch(p.color)} ${esc(p.name)}
+      <span class="${p.role === 'saboteur' ? 'sab' : 'crew'}">${p.role === 'saboteur' ? 'Imposter' : 'Crew'}</span>${p.alive ? '' : ' <span class="muted">out</span>'}</div>`).join('')}</div>
     <div class="muted">Back to the lobby in ${secs(view.endsIn)}</div>
   </div></div>`;
 }
@@ -327,7 +369,7 @@ export function renderUI(state) {
       case 'reveal': html = view.you.spectator ? spectatorBanner() : reveal(view); break;
       case 'play': html = hud(view, state); break;
       case 'discussion':
-      case 'voting': html = meetingScreen(view, state); break;
+      case 'voting': html = performance.now() < state.splashUntil ? meetingSplash(view) : meetingScreen(view, state); break;
       case 'eject': html = ejectScreen(view, state); break;
       case 'end': html = endScreen(view); break;
       default: html = '';

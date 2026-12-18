@@ -1,6 +1,6 @@
 // Players, lobby and host. Rule functions mutate `game`; they never throw on bad client input.
 import { MAP } from '../shared/map.js';
-import { COLORS, NAME_MAX, MAX_PLAYERS, SETTING_CHOICES } from '../shared/constants.js';
+import { COLORS, NAME_MAX, MAX_PLAYERS, SETTING_CHOICES, DEFAULT_SETTINGS } from '../shared/constants.js';
 
 export function createGame() {
   return {
@@ -12,7 +12,8 @@ export function createGame() {
     meeting: null,
     ejected: null,
     winner: null,
-    settings: { saboteurs: 'auto', freezeCooldownMs: 25000, discussionMs: 45000 },
+    settings: { ...DEFAULT_SETTINGS },
+    meetingReadyAt: 0,
     sabotage: null,
     sabotageReadyAt: 0,
     hatchFlaps: [],

@@ -32,13 +32,14 @@ export function startRound(game, byId, now, rng = Math.random) {
     Object.assign(p, {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
-      freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: 1,
+      freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: game.settings.meetings,
       tasks: pickTasks(players.length, rng), inTunnel: null, watching: false,
     });
   });
   Object.assign(game, {
     frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
     sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [],
+    meetingReadyAt: now + REVEAL_MS + game.settings.meetingCooldownMs,
   });
   return true;
 }
@@ -95,6 +96,7 @@ export function tryFreeze(game, playerId, now) {
   if (!target) return false;
   target.alive = false; // dir kept: the victim's held key carries on as their ghost
   target.stunnedUntil = now + FREEZE_STUN_MS; // the victim stays put while the freeze screen plays
+  target.frozenBy = s.id; // the victim's freeze screen shows who did it
   game.frozenBlocks.push({ playerId: target.id, x: target.x, y: target.y });
   target.watching = false;
   s.freezeReadyAt = now + game.settings.freezeCooldownMs;

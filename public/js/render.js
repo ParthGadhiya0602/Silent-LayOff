@@ -331,6 +331,12 @@ function makeIceBlock(color) {
   glow.position.y = 0.05;
   glow.name = 'glow';
   group.add(glow);
+  // A frost puff that bursts out once when the block forms (animated in frame()).
+  const puff = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.9, 24), new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, depthWrite: false }));
+  puff.rotation.x = -Math.PI / 2;
+  puff.position.y = 0.1;
+  puff.name = 'puff';
+  group.add(puff);
   return group;
 }
 
@@ -579,7 +585,9 @@ export function initRenderer(canvas) {
       sun.target.position.set(fx, 0, fz);
 
       // Vision: living in-round players during play see only nearby living players.
-      const radius = VISION_RADIUS * (view.sabotage?.kind === 'blackout' && you.role !== 'saboteur' ? BLACKOUT_VISION : 1);
+      const sab = you.role === 'saboteur';
+      const radius = VISION_RADIUS * (sab ? view.settings.imposterVision : view.settings.crewVision)
+        * (view.sabotage?.kind === 'blackout' && !sab ? BLACKOUT_VISION : 1);
       const limited = inRound && meView.alive && view.phase === 'play';
       drawDark(limited && !you.watching, fx, fz, radius);
       const seen = (x, y) => !limited || you.watching || canSee(focus.x, focus.y, x, y, radius);
@@ -652,10 +660,19 @@ export function initRenderer(canvas) {
           const color = view.players.find((p) => p.id === b.playerId)?.color ?? '#888888';
           const g = makeIceBlock(color);
           g.position.set(b.x, 0, b.y);
+          g.userData.born = now;
           scene.add(g);
           ices.set(b.playerId, g);
         }
         const g = ices.get(b.playerId);
+        // The block pops up with a little overshoot while a frost ring bursts outward and fades.
+        const t = Math.min(1, (now - g.userData.born) / 350);
+        g.scale.setScalar(1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+        const puff = g.getObjectByName('puff');
+        const pt = Math.min(1, (now - g.userData.born) / 700);
+        puff.scale.setScalar(1 + pt * 4);
+        puff.material.opacity = 1 - pt;
+        puff.visible = pt < 1;
         g.visible = seen(b.x, b.y);
         g.getObjectByName('glow').material.opacity = 0.45 + Math.sin(now / 180) * 0.35;
       }

@@ -65,6 +65,7 @@ socket.on('disconnect', () => {
   renderUI(state);
 });
 const me = (view) => view?.you && view.players.find((p) => p.id === view.you.id);
+const SPLASH_MS = 2200;
 
 // Sound cues from what changed between two snapshots.
 function playCues(prev, view) {
@@ -78,6 +79,8 @@ function playCues(prev, view) {
   if (view.phase !== 'play') return;
   if (view.sabotage && !prev.sabotage) sfx.sabotage();
   if (view.frozenBlocks.length > prev.frozenBlocks.length && (view.you.role === 'saboteur' || !view.you.alive)) sfx.freeze();
+  // The imposter who just froze someone gets a short frost flash.
+  if (view.frozenBlocks.length > prev.frozenBlocks.length && view.you.role === 'saboteur' && view.you.freezeIn > (prev.you?.freezeIn ?? 0)) state.frostUntil = performance.now() + 600;
   if (view.you.tasks.filter((t) => t.done).length > (prev.you?.tasks ?? []).filter((t) => t.done).length) sfx.task();
   if (!!view.you.inTunnel !== !!prev.you?.inTunnel || (view.you.inTunnel && view.you.inTunnel !== prev.you.inTunnel)) sfx.hatch();
 }
@@ -94,6 +97,7 @@ socket.on('state', (view) => {
   if (view.meeting && (!prev?.meeting || prev.phase === 'play')) {
     state.meetingKey += 1;
     state.myVote = null;
+    state.splashUntil = performance.now() + SPLASH_MS; // "EMERGENCY MEETING" / "BODY FOUND" before the vote screen
   }
   state.view = view;
   renderer.setView(view);
@@ -205,7 +209,7 @@ const actions = {
   },
   setting: (arg) => {
     const [key, raw] = arg.split('|');
-    send('settings', { key, value: raw === 'auto' ? raw : Number(raw) });
+    send('settings', { key, value: raw === 'auto' ? raw : raw === 'true' || (raw === 'false' ? false : Number(raw)) });
   },
   mute: () => {
     toggleMute();

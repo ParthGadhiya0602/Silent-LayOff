@@ -11,11 +11,12 @@ export function lobbyWith(n, now = 0) {
 export const saboteurs = (g) => [...g.players.values()].filter((p) => p.role === 'saboteur');
 export const crew = (g) => [...g.players.values()].filter((p) => p.role === 'crew');
 
-// Started round with phase forced to 'play' (skips the reveal screen).
+// Started round with phase forced to 'play' (skips the reveal screen and the meeting-button cooldown).
 export function startedGame(n, now = 0) {
   const g = lobbyWith(n, now);
   startRound(g, 'p1', now);
   g.phase = 'play';
   g.phaseEndsAt = null;
+  g.meetingReadyAt = now;
   return g;
 }

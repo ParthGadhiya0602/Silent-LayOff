@@ -5,6 +5,7 @@ import { taskTotals } from './tasks.js';
 
 const STATIONS = new Map(MAP.stations.map((s) => [s.id, s]));
 const name = (game, id) => game.players.get(id)?.name ?? null;
+const pick = (p) => (p ? { name: p.name, color: p.color } : null);
 
 export function viewFor(game, playerId, now) {
   const me = game.players.get(playerId);
@@ -28,9 +29,11 @@ export function viewFor(game, playerId, now) {
       freezeIn: isSab ? Math.max(0, me.freezeReadyAt - now) : 0,
       sabotageIn: isSab ? Math.max(0, game.sabotageReadyAt - now) : 0,
       meetingCallsLeft: me.meetingCallsLeft,
+      meetingIn: Math.max(0, (game.meetingReadyAt ?? 0) - now),
       tasks: me.tasks.map((t) => ({ ...STATIONS.get(t.id), done: t.done })),
       inTunnel: me.inTunnel,
       stunnedIn: Math.max(0, (me.stunnedUntil ?? 0) - now),
+      frozenBy: (me.stunnedUntil ?? 0) > now ? pick(game.players.get(me.frozenBy)) : null,
       watching: me.watching,
     } : null,
     partners: isSab ? all.filter((p) => p !== me && p.role === 'saboteur').map((p) => p.name) : [],
@@ -50,10 +53,12 @@ export function viewFor(game, playerId, now) {
       votedIds: [...m.votes.keys()],
       readyIds: [...m.ready],
       chat: m.chat.filter((c) => !c.ghost || !me?.inRound || !me.alive).map(({ id, name, color, text, ghost }) => ({ id, name, color, text, ghost })),
-      votes: votesVisible ? [...m.votes.entries()] : null,
+      // Anonymous votes: the counts show, never who cast them.
+      votes: votesVisible ? [...m.votes.entries()].map(([v, t]) => [game.settings.anonymousVotes ? null : v, t]) : null,
     } : null,
     ejected: game.ejected ? { name: game.ejected.playerId ? name(game, game.ejected.playerId) : null, wasSaboteur: game.ejected.wasSaboteur } : null,
     winner: game.winner,
     saboteurNames: game.phase === 'end' ? all.filter((p) => p.role === 'saboteur').map((p) => p.name) : null,
+    roster: game.phase === 'end' ? all.filter((p) => p.inRound && p.role).map((p) => ({ name: p.name, color: p.color, role: p.role, alive: p.alive })) : null,
   };
 }

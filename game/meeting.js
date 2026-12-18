@@ -20,7 +20,8 @@ export function tryReport(game, playerId, now) {
 
 export function tryCallMeeting(game, playerId, now) {
   const p = game.players.get(playerId);
-  if (!canAct(game, p) || p.meetingCallsLeft <= 0 || game.sabotage) return false;
+  // Only the timed sabotage blocks the button: the crew must fix it first.
+  if (!canAct(game, p) || p.meetingCallsLeft <= 0 || now < game.meetingReadyAt || game.sabotage?.kind === 'overheat') return false;
   if (!circleRectOverlap(p.x, p.y, PLAYER_RADIUS + TABLE_RANGE, MAP.table)) return false;
   p.meetingCallsLeft -= 1;
   startMeeting(game, p.id, null, now);
@@ -98,7 +99,10 @@ export function meetingTick(game, now) {
   if (game.phase === 'discussion') Object.assign(game, { phase: 'voting', phaseEndsAt: now + VOTING_MS });
   else if (game.phase === 'voting') finishVoting(game, now);
   else if (game.phase === 'eject' && !checkWin(game, now)) {
-    Object.assign(game, { phase: 'play', phaseEndsAt: null, meeting: null, sabotageReadyAt: now + SABOTAGE_COOLDOWN_MS });
+    Object.assign(game, {
+      phase: 'play', phaseEndsAt: null, meeting: null, sabotageReadyAt: now + SABOTAGE_COOLDOWN_MS,
+      meetingReadyAt: now + game.settings.meetingCooldownMs,
+    });
     for (const p of all(game)) if (p.role === 'saboteur') p.freezeReadyAt = now + game.settings.freezeCooldownMs;
   }
 }
