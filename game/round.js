@@ -118,6 +118,13 @@ export function checkWin(game, now) {
   return winner;
 }
 
+// The host stops the current game for everyone: roles are shown, then everyone goes back to the Break Room.
+export function hostEndGame(game, playerId, now) {
+  if (playerId !== game.hostId || game.phase === 'lobby' || game.phase === 'end') return false;
+  Object.assign(game, { winner: 'host', phase: 'end', phaseEndsAt: now + END_MS, sabotage: null });
+  return true;
+}
+
 export function endRound(game) {
   for (const p of all(game)) if (!p.connected) game.players.delete(p.id);
   all(game).forEach((p, i) => {

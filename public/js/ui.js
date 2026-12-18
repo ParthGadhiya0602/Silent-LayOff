@@ -412,8 +412,10 @@ function ejectScreen(view, state) {
 
 function endScreen(view) {
   const crewWin = view.winner === 'crew';
+  const title = view.winner === 'host' ? 'GAME ENDED' : crewWin ? 'TARGETS HIT' : 'COMPANY FOLDED';
   return `<div class="center"><div class="panel reveal">
-    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'TARGETS HIT' : 'COMPANY FOLDED'}</div>
+    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${title}</div>
+    ${view.winner === 'host' ? '<div class="muted">The host ended the game.</div>' : ''}
     <h2>Quiet Quitter${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
     <div class="roster">${(view.roster ?? []).map((p) => `<div class="${p.alive ? '' : 'out'}">${swatch(p.color)} ${esc(p.name)}
       <span class="${p.role === 'saboteur' ? 'sab' : 'crew'}">${p.role === 'saboteur' ? 'Quiet Quitter' : 'Grinder'}</span>${p.alive ? '' : ' <span class="muted">out</span>'}</div>`).join('')}</div>
@@ -438,6 +440,11 @@ export function renderUI(state) {
       default: html = '';
     }
     html += `<button class="mute" data-action="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button>`;
+    // Host only, during a game. Two taps, so a stray tap can't end it for everyone.
+    if (view.hostId === view.you.id && view.phase !== 'lobby' && view.phase !== 'end') {
+      const confirming = performance.now() < state.confirmEndUntil;
+      html += `<button class="endgame ${confirming ? 'confirm' : ''}" data-action="endGame">${confirming ? 'Tap again to end' : 'End game'}</button>`;
+    }
     html += '<div class="panel portrait">Rotate your phone for the best view</div>';
   }
   if (html === lastHtml) return;

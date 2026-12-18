@@ -183,6 +183,16 @@ const actions = {
     send('look', { key, value });
     localStorage.setItem('ns-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('ns-look') || '{}'), [key]: value }));
   },
+  endGame: () => {
+    if (performance.now() < state.confirmEndUntil) {
+      state.confirmEndUntil = 0;
+      send('endGame');
+    } else {
+      state.confirmEndUntil = performance.now() + 3000;
+      setTimeout(() => renderUI(state), 3050); // put the label back if they don't confirm
+    }
+    renderUI(state);
+  },
   customise: () => {
     state.customise = !state.customise;
     renderUI(state);

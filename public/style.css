@@ -267,3 +267,7 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .lookpop .opts button { padding: 4px 7px; font-size: 11px; }
 .lookpop .opts button.on { outline: 2px solid #fff; }
 .lookpop .opts button.dot { width: 24px; height: 24px; padding: 0; }
+
+/* Host's End game button, under Sound on. Turns red while waiting for the second tap. */
+.endgame { position: absolute; top: 48px; right: 12px; padding: 6px 10px; font-size: 12px; }
+.endgame.confirm { background: #a3242b; border-color: #ff6b6b; }
