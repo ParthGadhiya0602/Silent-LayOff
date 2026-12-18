@@ -1,4 +1,4 @@
-// Things a player stands at and uses: tunnel hatches (saboteurs) and the CCTV desk.
+// Things a player stands at and uses: tunnel hatches (saboteurs), the CCTV desk and the info screens.
 import { MAP } from '../shared/map.js';
 import { USE_RANGE, HATCH_FLAP_MS } from '../shared/constants.js';
 
@@ -44,9 +44,28 @@ export function setWatching(game, playerId, on) {
   return true;
 }
 
+// Open (name = admin | vitals | doorlog) or close (name = null) an info screen.
+export function setDevice(game, playerId, name) {
+  const p = game.players.get(playerId);
+  if (!p) return false;
+  if (name === null) return !(p.device = null);
+  const at = Object.hasOwn(MAP.devices, name) ? MAP.devices[name] : null;
+  if (!at || game.phase !== 'play' || !p.inRound || !p.alive || p.inTunnel || !near(p, at)) return false;
+  p.device = name;
+  return true;
+}
+
+const inZone = (p, z) => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h;
+const LOG_KEEP = 12;
+
 export function devicesTick(game, now) {
   game.hatchFlaps = game.hatchFlaps.filter((f) => f.until > now);
   for (const p of game.players.values()) {
     if (p.watching && (game.phase !== 'play' || !p.alive || !p.connected || !near(p, MAP.cctvDesk))) p.watching = false;
+    if (p.device && (game.phase !== 'play' || !p.alive || !p.connected || !near(p, MAP.devices[p.device]))) p.device = null;
+    // Door sensors log living players (by colour) as they step into a doorway; tunnels and ghosts pass unseen.
+    const z = p.inRound && p.alive && !p.inTunnel ? MAP.sensors.find((s) => inZone(p, s)) : null;
+    if (z && p.sensorId !== z.id) game.doorLog = [...(game.doorLog ?? []).slice(1 - LOG_KEEP), { sensor: z.label, color: p.color, at: now }];
+    p.sensorId = z?.id ?? null;
   }
 }

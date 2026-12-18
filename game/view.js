@@ -7,6 +7,28 @@ const STATIONS = new Map(MAP.stations.map((s) => [s.id, s]));
 const name = (game, id) => game.players.get(id)?.name ?? null;
 const pick = (p) => (p ? { name: p.name, color: p.color } : null);
 
+// The named room a point is in (later rooms sit on top of earlier ones; unnamed floor patches don't count).
+const NAMED = MAP.rooms.filter((r) => r.name).reverse();
+const roomAt = (x, y) => NAMED.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)?.id;
+
+// What the open info screen shows; only sent while it is open.
+function deviceData(game, device, now) {
+  const inRound = [...game.players.values()].filter((p) => p.inRound && p.role);
+  if (device === 'admin') { // people and ice blocks per room, no colours; tunnels hide you
+    const counts = {};
+    for (const q of [...inRound.filter((p) => p.alive && !p.inTunnel), ...game.frozenBlocks]) {
+      const id = roomAt(q.x, q.y);
+      if (id) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  }
+  if (device === 'vitals') {
+    return inRound.map((p) => ({ name: p.name, color: p.color, status: !p.connected ? 'disconnected' : p.alive ? 'alive' : p.ejected ? 'ejected' : 'frozen' }));
+  }
+  if (device === 'doorlog') return (game.doorLog ?? []).map((e) => ({ sensor: e.sensor, color: e.color, ago: now - e.at })).reverse();
+  return null;
+}
+
 export function viewFor(game, playerId, now) {
   const me = game.players.get(playerId);
   const all = [...game.players.values()];
@@ -39,6 +61,8 @@ export function viewFor(game, playerId, now) {
       stunnedIn: Math.max(0, (me.stunnedUntil ?? 0) - now),
       frozenBy: (me.stunnedUntil ?? 0) > now ? pick(game.players.get(me.frozenBy)) : null,
       watching: me.watching,
+      device: me.device ?? null,
+      screen: me.device ? deviceData(game, me.device, now) : null,
     } : null,
     partners: isSab ? all.filter((p) => p !== me && p.role === 'saboteur').map((p) => p.name) : [],
     players: all.filter((p) => !p.inTunnel || p === me || seesTunnels).map((p) => ({

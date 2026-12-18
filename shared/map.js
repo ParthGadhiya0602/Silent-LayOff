@@ -231,6 +231,25 @@ const panels = {
 // The CCTV desk (front of the reception desk). Six cameras each watch one sixth of the office,
 // so together the feeds cover the whole floor; `mount` is where the camera hangs on a wall.
 const cctvDesk = pt({ x: 102, y: 375 });
+// Info screens a player stands at and opens: Admin (people per room), Vitals (who is alive), Door log (sensor hits).
+f('admin-table', 130, 115, 60, 30);
+d('admin-screen', 136, 119, 48, 22);
+d('vitals-screen', 316, 450, 6, 40);
+const devices = {
+  admin: pt({ x: 160, y: 162 }),
+  vitals: pt({ x: 345, y: 470 }),
+  doorlog: pt({ x: 465, y: 390 }), // the card reader by the Production door
+};
+// Door sensors: a zone across a doorway; walking into it adds a line to the door log.
+const sensorsPx = [
+  { id: 'operations', label: 'Operations door', x: 265, y: 235, w: 80, h: 40 },
+  { id: 'production', label: 'Production door', x: 475, y: 285, w: 40, h: 80 },
+  { id: 'arena', label: 'Arena door', x: 2070, y: 315, w: 40, h: 80 },
+  { id: 'pantry', label: 'Pantry door', x: 1960, y: 648, w: 40, h: 62 },
+];
+// A small red eye on the wall at one end of each doorway.
+for (const s of sensorsPx) s.w > s.h ? d('door-sensor', s.x - 6, s.y + s.h / 2 - 3, 6, 6) : d('door-sensor', s.x + s.w / 2 - 3, s.y - 6, 6, 6);
+const sensors = sensorsPx.map(pt);
 const cameras = [
   { id: 'cam-1', label: 'Operations · Reception', mount: { x: 24.45, y: 4 } },
   { id: 'cam-2', label: 'Lounge · Desks 9–10 · Suits', mount: { x: 57.6, y: 4 } },
@@ -275,6 +294,8 @@ export const MAP = {
   hatches,
   panels,
   cctvDesk,
+  devices,
+  sensors,
   cameras,
   seats: [...seatsAround(2155), ...seatsAround(2305), [2262, 145], [2262, 200], [2262, 260]].map(([x, y]) => pt({ x, y })),
 };

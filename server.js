@@ -13,7 +13,7 @@ import { viewFor } from './game/view.js';
 import { BUILD } from './shared/build.js';
 import { completeTask } from './game/tasks.js';
 import { trySabotage } from './game/sabotage.js';
-import { useHatch, nextHatch, setWatching } from './game/devices.js';
+import { useHatch, nextHatch, setWatching, setDevice } from './game/devices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MOUNTS = [
@@ -88,6 +88,7 @@ export function startServer(port = PORT) {
     act('hatch', (id, _msg, now) => useHatch(game, id, now));
     act('hatchNext', (id) => nextHatch(game, id));
     act('cctv', (id, msg) => setWatching(game, id, msg?.on === true));
+    act('device', (id, msg) => setDevice(game, id, typeof msg?.name === 'string' ? msg.name : null));
     socket.on('disconnect', () => removeSocket(game, socket.id));
   });
 

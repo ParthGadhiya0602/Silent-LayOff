@@ -221,3 +221,22 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .fz-sub { position: relative; margin-top: 12px; max-width: 560px; text-align: center; font-size: 14px; animation: pop 0.3s 1.7s both; }
 .frostflash { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: radial-gradient(circle, transparent 30%, rgba(143, 233, 255, 0.6)); animation: frostflash 0.6s both; }
 @keyframes frostflash { from { opacity: 1; } to { opacity: 0; } }
+
+/* Info screens: Admin, Vitals, Door log. */
+.device { width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; }
+.device svg { width: 100%; display: block; margin-top: 8px; }
+.device svg .room { fill: #1f2440; stroke: #3a4270; stroke-width: 0.15; }
+.device svg .wall { fill: #8f9bd8; }
+.device svg text { fill: #9aa3d8; font-size: 1.6px; text-anchor: middle; font-family: var(--font); }
+.device svg .blip { fill: #d8dcef; stroke: #000; stroke-width: 0.2; }
+.vitals { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 10px; }
+.vital { display: flex; align-items: center; gap: 8px; padding: 8px; background: #0c1022; border: 2px solid #1f6f43; }
+.vital .line { flex: 1; height: 2px; background: #33ff88; box-shadow: 0 0 6px #33ff88; }
+.vital b { color: #33ff88; }
+.vital.frozen, .vital.ejected { border-color: #2b6a8a; }
+.vital.frozen .line, .vital.ejected .line { background: #8fe9ff; box-shadow: none; }
+.vital.frozen b, .vital.ejected b { color: #8fe9ff; }
+.vital.disconnected { border-color: #555; opacity: 0.6; }
+.vital.disconnected .line { background: #777; box-shadow: none; }
+.vital.disconnected b { color: #aaa; }
+.doorlog { display: grid; gap: 6px; margin-top: 10px; }

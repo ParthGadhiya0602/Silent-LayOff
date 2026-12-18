@@ -34,12 +34,12 @@ export function startRound(game, byId, now, rng = Math.random) {
       inRound: true, role: i < sabCount ? 'saboteur' : 'crew', alive: true,
       x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
       freezeReadyAt: now + game.settings.freezeCooldownMs, meetingCallsLeft: game.settings.meetings,
-      tasks: pickTasks(players.length, game.settings, common, rng), inTunnel: null, watching: false,
+      tasks: pickTasks(players.length, game.settings, common, rng), inTunnel: null, watching: false, device: null, ejected: false,
     });
   });
   Object.assign(game, {
     frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
-    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [],
+    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [], doorLog: [],
     meetingReadyAt: now + REVEAL_MS + game.settings.meetingCooldownMs,
   });
   return true;
@@ -119,7 +119,7 @@ export function endRound(game) {
   for (const p of all(game)) if (!p.connected) game.players.delete(p.id);
   all(game).forEach((p, i) => {
     const spawn = MAP.spawns[i % MAP.spawns.length];
-    Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 }, tasks: [], inTunnel: null, watching: false });
+    Object.assign(p, { inRound: true, role: null, alive: true, x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 }, tasks: [], inTunnel: null, watching: false, device: null, ejected: false });
   });
   Object.assign(game, { phase: 'lobby', phaseEndsAt: null, frozenBlocks: [], meeting: null, ejected: null, winner: null, sabotage: null, hatchFlaps: [] });
   reassignHost(game);

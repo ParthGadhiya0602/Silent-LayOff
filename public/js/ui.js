@@ -19,12 +19,14 @@ const ERRORS = {
   'name-reserved': 'That name is reserved. Pick another.',
 };
 
+const DEVICE_NAMES = { admin: 'Admin', vitals: 'Vitals', doorlog: 'Door log' };
+
 // Which buttons the local player can use right now (the server checks again).
 // `use` is what E / the Use button does: climb out, report, enter a hatch, open a task, cameras, meeting.
 export function abilities(view) {
   const you = view?.you;
   const me = you && view.players.find((p) => p.id === you.id);
-  const none = { report: false, meeting: false, freeze: false, hatch: false, task: null, cctv: false, use: null };
+  const none = { report: false, meeting: false, freeze: false, hatch: false, task: null, cctv: false, device: null, use: null };
   if (!me || view.phase !== 'play' || you.spectator) return none;
   const near = (p, r) => Math.hypot(p.x - me.x, p.y - me.y) <= r;
   const sab = you.role === 'saboteur';
@@ -39,11 +41,13 @@ export function abilities(view) {
     hatch: sab && MAP.hatches.some((h) => near(h, USE_RANGE)),
     task,
     cctv: near(MAP.cctvDesk, USE_RANGE),
+    device: Object.keys(MAP.devices).find((k) => near(MAP.devices[k], USE_RANGE)) ?? null,
   };
   can.use = can.report ? { kind: 'report', label: 'Report' }
     : can.hatch ? { kind: 'hatch', label: 'Hatch' }
     : can.task ? { kind: 'task', label: 'Task' }
     : can.cctv ? { kind: 'cctv', label: 'Cameras' }
+    : can.device ? { kind: 'device', label: DEVICE_NAMES[can.device] }
     : can.meeting ? { kind: 'meeting', label: 'Call meeting' }
     : null;
   return can;
@@ -66,6 +70,7 @@ const helpGuide = (settings) => `<div class="panel help">
   <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
   <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or meeting starts, and not while the servers overheat. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
+  <p><b>Info screens.</b> Stand at a blue ring and press Use. <b>Admin</b> (Operations table) shows how many people are in each room, without colours. <b>Vitals</b> (Debug Space wall) shows who is alive, frozen, ejected or disconnected. <b>Door log</b> (card reader by the Production door) lists the colours that walked through the four sensor doors.</p>
   <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the meeting table.</p>
   <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
   <p><b>Winning.</b> Crew win when the task bar is full or every imposter is ejected. Imposters win when they equal the crew left, or when the servers overheat.</p>
@@ -219,6 +224,33 @@ function mapScreen(view) {
   </div>`;
 }
 
+const ago = (ms) => (ms < 60000 ? `${Math.floor(ms / 1000)}s ago` : `${Math.floor(ms / 60000)}m ago`);
+
+// Admin, Vitals and Door log: the data comes from the server only while the screen is open.
+function deviceScreen(view) {
+  const { device, screen } = view.you;
+  let body = '';
+  if (device === 'admin') {
+    const rect = (r, cls) => `<rect class="${cls}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
+    const named = MAP.rooms.filter((r) => r.name);
+    // Grey blips, one per person in the room, in rows under the room name.
+    const blips = named.map((r) => Array.from({ length: screen?.[r.id] ?? 0 }, (_, i) =>
+      `<circle class="blip" cx="${r.x + r.w / 2 + ((i % 5) - 2) * 2.2}" cy="${r.y + r.h / 2 + 2.4 + Math.floor(i / 5) * 2.2}" r="0.9"/>`).join('')).join('');
+    body = `<svg viewBox="-1 -1 ${MAP.width + 2} ${MAP.height + 2}">${MAP.rooms.map((r) => rect(r, 'room')).join('')}${MAP.walls.map((w) => rect(w, 'wall')).join('')}
+      ${named.map((r) => `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${esc(r.name)}</text>`).join('')}${blips}</svg>`;
+  } else if (device === 'vitals') {
+    body = `<div class="vitals">${(screen ?? []).map((p) => `<div class="vital ${p.status}">${swatch(p.color)} ${esc(p.name)}
+      <span class="line"></span><b>${p.status === 'alive' ? 'OK' : p.status.toUpperCase()}</b></div>`).join('')}</div>`;
+  } else {
+    body = `<div class="doorlog">${(screen ?? []).length ? screen.map((e) => `<div>${swatch(e.color)} ${esc(e.sensor)} <span class="muted">${ago(e.ago)}</span></div>`).join('')
+      : '<div class="muted">No one has passed a sensor yet.</div>'}</div>`;
+  }
+  return `<div class="center"><div class="panel device dev-${device}">
+    <div class="maphead"><b>${DEVICE_NAMES[device]}</b><span class="muted">${device === 'admin' ? 'People in each room, live' : device === 'vitals' ? 'Every player\'s status' : 'Who walked through a door, by colour'}</span>
+      <button data-action="deviceOff">Close <small>E</small></button></div>${body}
+  </div></div>`;
+}
+
 // Everyone in the round sees when the cameras are on, like the blinking camera lights.
 // A red recording frame around the whole screen plus a big banner, so nobody misses it.
 const camWarning = (view) => (view.cctvWatched && !view.you.watching
@@ -251,6 +283,7 @@ function hud(view, state) {
   const you = view.you;
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
   if (you.watching) return cctvScreen(state) + sabotageAlert(view);
+  if (you.device) return deviceScreen(view) + sabotageAlert(view) + camWarning(view);
   if (state.task) return taskScreen(state.task) + sabotageAlert(view) + camWarning(view);
   if (you.stunnedIn > 0) return frozenScreen(view);
   const sab = you.role === 'saboteur';

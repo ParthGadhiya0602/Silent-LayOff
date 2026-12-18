@@ -90,7 +90,7 @@ export function tallyVotes(votes) {
 export function finishVoting(game, now) {
   const id = tallyVotes(game.meeting.votes);
   const p = id ? game.players.get(id) : null;
-  if (p) p.alive = false;
+  if (p) Object.assign(p, { alive: false, ejected: true });
   game.ejected = { playerId: id, wasSaboteur: p?.role === 'saboteur' };
   Object.assign(game, { phase: 'eject', phaseEndsAt: now + EJECT_MS });
 }

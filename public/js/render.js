@@ -24,7 +24,7 @@ const FURNITURE = {
   cupboard: [2.0, '#7a5c3e'], sofa: [0.65, '#5a6fb0'], 'small-table': [0.45, '#8a6a4a'], counter: [0.95, '#e0ddd5'],
   'water-purifier': [1.3, '#cfe8ff'], 'server-rack': [2.2, '#1d2030'], 'ac-unit': [0.45, '#e8e8e8', 1.0],
   ups: [1.1, '#30333f'], fridge: [1.9, '#f2f2f2'], beanbag: [0.45, '#e0703a'], foosball: [0.9, '#2f8f4e'],
-  oven: [0.95, '#3a3a3a'], shelf: [1.5, '#a07850'],
+  oven: [0.95, '#3a3a3a'], shelf: [1.5, '#a07850'], 'admin-table': [0.9, '#2a3550'],
 };
 // kind: [height, colour, fixed base or null (= on top of whatever it sits on), emissive colour]
 const DECOR = {
@@ -32,6 +32,7 @@ const DECOR = {
   'coffee-machine': [0.45, '#333333', null], 'card-deck': [0.08, '#dd3333', null], 'puzzle-box': [0.15, '#33aa44', null],
   monitor: [0.35, '#111111', null, '#223366'], plant: [0.5, '#2e8b3e', null], 'first-aid': [0.4, '#cc2222', 0.8],
   sink: [0.05, '#99aabb', null], plates: [0.12, '#f4f4f4', null],
+  'admin-screen': [0.04, '#3a8cff', null, '#3a8cff'], 'vitals-screen': [0.9, '#111111', 0.6, '#33ff88'], 'door-sensor': [0.3, '#222222', 1.5, '#ff3344'],
 };
 
 function glowTexture() {
@@ -178,6 +179,7 @@ function buildOffice(scene) {
   }));
   const fixRings = Object.fromEntries(Object.entries(MAP.panels).map(([k, pt]) => [k, ring(pt.x, pt.y, '#ff3344')]));
   const cctvRing = ring(MAP.cctvDesk.x, MAP.cctvDesk.y, '#4aa3ff');
+  const deviceRings = Object.values(MAP.devices).map((p) => ring(p.x, p.y, '#4aa3ff'));
 
   // Wall panels for the sabotage fixes, each with a warning light.
   const light = (x, y, z) => {
@@ -280,6 +282,10 @@ function buildOffice(scene) {
       }
       cctvRing.visible = playing;
       cctvRing.material.opacity = 0.5;
+      for (const m of deviceRings) {
+        m.visible = playing;
+        m.material.opacity = 0.5;
+      }
       for (const l of camLights) l.material.color.set(playing && view.cctvWatched && on ? '#ff2222' : IDLE_LIGHT);
     },
   };

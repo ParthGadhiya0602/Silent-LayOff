@@ -183,12 +183,14 @@ const actions = {
     const view = state.view;
     if (!view) return;
     if (view.you?.watching) return actions.cctvOff();
+    if (view.you?.device) return actions.deviceOff();
     const can = abilities(view);
     const kind = can.use?.kind;
     if (kind === 'out' || kind === 'hatch') send('hatch');
     else if (kind === 'report') actions.report();
     else if (kind === 'task') openTask(can.task);
     else if (kind === 'cctv') send('cctv', { on: true });
+    else if (kind === 'device') send('device', { name: can.device });
     else if (kind === 'meeting') actions.meeting();
   },
   hatchNext: () => send('hatchNext'),
@@ -199,6 +201,7 @@ const actions = {
   },
   ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
+  deviceOff: () => send('device', { name: null }),
   cctvOff: () => {
     send('cctv', { on: false });
     state.camZoom = null;
