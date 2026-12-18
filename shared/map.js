@@ -144,9 +144,14 @@ for (const cx of [1860, 1923, 1987, 2045]) {
 chair(1795, 128);
 d('tv', 1840, 4, 120, 6);
 // Arena: two meeting tables with 6 chairs each, foosball, L-sofa with a small table, TV on the top wall
+const seatsAround = (x) => [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]];
 const arenaTable = (x) => {
   f('table', x, 100, 65, 135);
-  for (const [cx, cy] of [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]]) chair(cx, cy);
+  // These chairs are meeting seats: players get seated on them, so they don't block movement.
+  for (const [cx, cy] of seatsAround(x)) {
+    chair(cx, cy);
+    furniture.at(-1).seat = true;
+  }
 };
 arenaTable(2155);
 arenaTable(2305);
@@ -225,7 +230,6 @@ const cameras = [
 
 // Meeting table: the Arena's left table. Seats: around both Arena tables, plus three between them.
 const table = pt({ x: 2155, y: 100, w: 65, h: 135 });
-const seatsAround = (x) => [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]];
 
 export const MAP = {
   width: k(2420),
@@ -262,5 +266,6 @@ export const MAP = {
   seats: [...seatsAround(2155), ...seatsAround(2305), [2262, 145], [2262, 200], [2262, 260]].map(([x, y]) => pt({ x, y })),
 };
 
-// Everything that blocks movement. Chairs and beanbags don't: they are small and would snag players.
-export const SOLIDS = [...walls, ...furniture.filter((o) => o.kind !== 'chair' && o.kind !== 'beanbag')];
+// Everything that blocks movement, chairs included (players walk around furniture, never over it),
+// except the Arena chairs players are seated on in meetings.
+export const SOLIDS = [...walls, ...furniture.filter((o) => !o.seat)];

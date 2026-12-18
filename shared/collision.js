@@ -19,7 +19,8 @@ export function moveWithWalls(x, y, dx, dy, r, walls) {
   const n = sweep(x, y, dx, dy, r, walls);
   if ((dx && dy) || (n.x !== x && dx) || (n.y !== y && dy)) return n; // diagonal, or moved freely
   const step = Math.abs(dx || dy);
-  const hit = walls.find((w) => circleRectOverlap(x + dx * 2, y + dy * 2, r, w));
+  // Probe a fixed distance ahead, so the server's 50 ms steps and the browser's frame steps steer the same way.
+  const hit = walls.find((w) => circleRectOverlap(x + Math.sign(dx) * 0.1, y + Math.sign(dy) * 0.1, r, w));
   if (!hit) return n;
   let side = 0; // the way around: -1 toward smaller y (or x), +1 toward larger
   if (dx) {

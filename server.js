@@ -10,6 +10,7 @@ import { createGame, addPlayer, removeSocket, setColor, setSettings } from './ga
 import { startRound, setInput, tick, tryFreeze } from './game/round.js';
 import { tryReport, tryCallMeeting, castVote, readyToVote, sendChat } from './game/meeting.js';
 import { viewFor } from './game/view.js';
+import { BUILD } from './shared/build.js';
 import { completeTask } from './game/tasks.js';
 import { trySabotage } from './game/sabotage.js';
 import { useHatch, nextHatch, setWatching } from './game/devices.js';
@@ -58,6 +59,7 @@ export function startServer(port = PORT) {
   const playerOf = (socket) => [...game.players.values()].find((p) => p.socketId === socket.id && p.connected)?.id;
 
   io.on('connection', (socket) => {
+    socket.emit('build', BUILD);
     socket.on('join', (msg, ack) => {
       const r = playerOf(socket) ? { ok: false, error: 'already-joined' } : addPlayer(game, msg?.name, socket.id, Date.now());
       if (typeof ack === 'function') ack(r);

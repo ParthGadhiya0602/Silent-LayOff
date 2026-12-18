@@ -4,6 +4,7 @@ import { initInput } from './input.js';
 import { renderUI, abilities } from './ui.js';
 import { sfx, toggleMute } from './sound.js';
 import { USE_RANGE } from '/shared/constants.js';
+import { BUILD } from '/shared/build.js';
 
 const socket = io({ transports: ['websocket'] });
 const state = {
@@ -40,6 +41,21 @@ function join(name, auto = false) {
   });
 }
 
+// A server that was not restarted after an update runs the old map: warn instead of letting movement fight it.
+let serverBuild = null;
+socket.on('build', (b) => {
+  serverBuild = b;
+});
+function checkBuild() {
+  const stale = serverBuild !== BUILD;
+  let el = document.getElementById('stale');
+  if (!stale) return el?.remove();
+  if (el) return;
+  el = Object.assign(document.createElement('div'), { id: 'stale', className: 'stale' });
+  el.textContent = 'The game server is running old code. Restart it: press Ctrl+C where it runs, then npm start, and reload this page.';
+  document.body.append(el);
+}
+
 socket.on('connect', () => {
   // Rejoin with the same name after a wifi blip or a page reload.
   if ((state.joined || sessionStorage.getItem('ns-joined')) && state.name) join(state.name, true);
@@ -67,6 +83,7 @@ function playCues(prev, view) {
 }
 
 socket.on('state', (view) => {
+  if (!state.view) checkBuild();
   const prev = state.view;
   playCues(prev, view);
   // Moving away from the station (or the round moving on) closes the mini-game without credit.

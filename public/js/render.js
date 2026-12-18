@@ -522,10 +522,13 @@ export function initRenderer(canvas) {
       if (!local || !moving || prevPhase !== v.phase) local = { x: me.x, y: me.y };
       else {
         const err = Math.hypot(me.x - local.x, me.y - local.y);
+        // Standing still, glide onto the server's position: it keeps walking a tick after you let go,
+        // and without this the small gaps would add up until a visible jump.
+        const still = !localDir.x && !localDir.y;
         if (err > 2) local = { x: me.x, y: me.y };
-        else if (err > 1.5) {
-          local.x += (me.x - local.x) * 0.2;
-          local.y += (me.y - local.y) * 0.2;
+        else if (err > 1.5 || (still && err > 0.01)) {
+          local.x += (me.x - local.x) * 0.3;
+          local.y += (me.y - local.y) * 0.3;
         }
       }
     },
