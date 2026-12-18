@@ -48,14 +48,14 @@ export function abilities(view) {
     : can.task ? { kind: 'task', label: 'Task' }
     : can.cctv ? { kind: 'cctv', label: 'Cameras' }
     : can.device ? { kind: 'device', label: DEVICE_NAMES[can.device] }
-    : can.meeting ? { kind: 'meeting', label: 'Call meeting' }
+    : can.meeting ? { kind: 'meeting', label: 'Call stand-up' }
     : null;
   return can;
 }
 
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
-    <div class="title"><h1>NIGHT SHIFT</h1><h2>Who's the saboteur?</h2></div>
+    <div class="title"><h1>QUIET QUITTER</h1><h2>Looks busy. Does nothing.</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
@@ -64,28 +64,28 @@ function joinScreen(state) {
 
 const helpGuide = (settings) => `<div class="panel help">
   <h2>How to play</h2>
-  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Imposter</b> (two with 7+ players, three with 11+), and imposters know each other.</p>
-  <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. <b>Long</b> tasks have two steps in two rooms. <b>Everyone</b> tasks are on every player's list, so someone faking a task nobody else has is suspicious. Some tasks are <b>visual</b>: when crew finish them a green beam lights up for everyone nearby, which proves that player is crew. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
-  <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room. <b>Doors</b> shuts one room's doors for 10 s (its own cooldown), trapping or blocking whoever is near.</p>
-  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two players stand on both Server Room panels at the same time. Imposters can fix too, so helping fix proves nothing. Overheat not fixed in time = imposters win.</p>
+  <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Grinders</b>. One player is the <b class="sab">Quiet Quitter</b> (two with 7+ players, three with 11+), and quiet quitters know each other.</p>
+  <p><b class="crew">Grinders:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the quarterly targets bar. <b>Long</b> tasks have two steps in two rooms. <b>Everyone</b> tasks are on every player's list, so someone faking a task nobody else has is suspicious. Some tasks are <b>visual</b>: when a grinder finishes one, a green beam lights up for everyone nearby, which proves that player is a grinder. Watch who goes where, report muted colleagues, and let the quiet quitter go.</p>
+  <p><b class="sab">Quiet Quitter:</b> look busy and pretend to do tasks. Walk up to someone and press <b>Mute</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Wi-Fi down</b> shrinks the grinders' vision; <b>Deadline crunch</b> makes everyone rush to the Server Room. <b>Revoke badges</b> shuts one room's doors for 10 s (its own cooldown), trapping or blocking whoever is near.</p>
+  <p><b>Fixing sabotage.</b> Wi-Fi down: stand at the router in the Pantry. Deadline crunch: two players stand on both Server Room panels at the same time. Quiet quitters can fix too, so helping fix proves nothing. Deadline crunch not fixed in time = the company folds and quiet quitters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
-  <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or meeting starts, and not while the servers overheat. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
-  <p><b>Info screens.</b> Stand at a blue ring and press Use. <b>Admin</b> (Operations table) shows how many people are in each room, without colours. <b>Vitals</b> (Debug Space wall) shows who is alive, frozen, ejected or disconnected. <b>Door log</b> (card reader by the Production door) lists the colours that walked through the four sensor doors.</p>
-  <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the meeting table.</p>
-  <p><b>Ghosts.</b> Frozen players float through walls and can still finish tasks, but can't vote. Ghosts stay quiet in real life too!</p>
-  <p><b>Winning.</b> Crew win when the task bar is full or every imposter is ejected. Imposters win when they equal the crew left, or when the servers overheat.</p>
+  <p><b>Stand-ups.</b> Found a muted colleague (an ice block)? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call stand-up</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or stand-up starts, and not during a deadline crunch. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is let go. A tie or Skip lets no one go. Type in the chat box during the stand-up; lurkers' messages only reach other lurkers.</p>
+  <p><b>Info screens.</b> Stand at a blue ring and press Use. <b>Admin</b> (Operations table) shows how many people are in each room, without colours. <b>Vitals</b> (Debug Space wall) shows who is OK, muted, let go or disconnected. <b>Door log</b> (card reader by the Production door) lists the colours that walked through the four sensor doors.</p>
+  <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the stand-up table.</p>
+  <p><b>Lurkers.</b> Muted players become lurkers: they float through walls and can still finish tasks, but can't vote. Lurkers stay quiet in real life too!</p>
+  <p><b>Winning.</b> Grinders win when the quarterly targets are hit or every quiet quitter is let go. Quiet quitters win when they equal the grinders left, or when a deadline crunch isn't fixed in time.</p>
   <p><b>Controls.</b> Move with WASD / arrows, or drag on the left of the screen. Use the buttons bottom-right. You only see people close to you.</p>
   <button data-action="help">Got it</button>
 </div>`;
 
 const SETTING_LABELS = {
-  saboteurs: ['Imposters', (v) => (v === 'auto' ? 'Auto' : v)],
-  freezeCooldownMs: ['Freeze cooldown', (v) => `${v / 1000}s`],
+  saboteurs: ['Quiet quitters', (v) => (v === 'auto' ? 'Auto' : v)],
+  freezeCooldownMs: ['Mute cooldown', (v) => `${v / 1000}s`],
   discussionMs: ['Discussion', (v) => `${v / 1000}s`],
-  crewVision: ['Crew vision', (v) => `${v}×`],
-  imposterVision: ['Imposter vision', (v) => `${v}×`],
-  meetings: ['Meetings each', (v) => v],
-  meetingCooldownMs: ['Meeting cooldown', (v) => `${v / 1000}s`],
+  crewVision: ['Grinder vision', (v) => `${v}×`],
+  imposterVision: ['Quitter vision', (v) => `${v}×`],
+  meetings: ['Stand-ups each', (v) => v],
+  meetingCooldownMs: ['Stand-up cooldown', (v) => `${v / 1000}s`],
   anonymousVotes: ['Anonymous votes', (v) => (v ? 'On' : 'Off')],
   commonTasks: ['Common tasks', (v) => v],
   longTasks: ['Long tasks', (v) => v],
@@ -114,7 +114,7 @@ function lobby(view, state) {
        ${connected.length < MIN_PLAYERS ? `<div class="muted">Need ${MIN_PLAYERS}+ players</div>` : ''}`
     : `<div class="muted">Waiting for ${esc(host?.name ?? 'the host')} to start…</div>`;
   return `<div class="panel lobby">
-    <h1>NIGHT SHIFT</h1>
+    <h1>QUIET QUITTER</h1>
     <div class="muted">Join on the same wifi: <b>http://${esc(view.joinUrl ?? location.host)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
@@ -131,10 +131,10 @@ function reveal(view) {
   const sab = view.you.role === 'saboteur';
   return `<div class="center"><div class="reveal">
     <div class="muted">You are</div>
-    <div class="role ${sab ? 'saboteur' : 'crew'}">${sab ? 'IMPOSTER' : 'CREW'}</div>
+    <div class="role ${sab ? 'saboteur' : 'crew'}">${sab ? 'QUIET QUITTER' : 'GRINDER'}</div>
     <div class="muted">${sab
-      ? (view.partners.length ? `Partner: ${esc(view.partners.join(', '))}` : 'Freeze the crew. Don\'t get caught.')
-      : 'Do your tasks and find the imposter before the whole shift is frozen.'}</div>
+      ? (view.partners.length ? `Partner: ${esc(view.partners.join(', '))}` : 'Look busy, mute the grinders. Don\'t get caught.')
+      : 'Hit your targets and find the quiet quitter before the whole office is muted.'}</div>
   </div></div>`;
 }
 
@@ -143,15 +143,15 @@ const ROOM_NAMES = new Map(MAP.rooms.map((r) => [r.id, r.name]));
 function taskBar(view) {
   const { done, total } = view.taskBar;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  return `<div class="panel taskbar"><span>TASKS</span><div class="bar"><div style="width:${pct}%"></div></div><span>${pct}%</span></div>`;
+  return `<div class="panel taskbar"><span>QUARTERLY TARGETS</span><div class="bar"><div style="width:${pct}%"></div></div><span>${pct}%</span></div>`;
 }
 
 function sabotageAlert(view) {
   const s = view.sabotage;
   if (!s) return '';
   const text = s.kind === 'blackout'
-    ? 'BLACKOUT: fix the breaker in the Pantry'
-    : 'SERVERS OVERHEATING: two players stand on both Server Room panels';
+    ? 'WI-FI DOWN: reset the router in the Pantry'
+    : 'DEADLINE CRUNCH: two players stand on both Server Room panels';
   return `<div class="panel alert"><b>${text}</b><span class="timer">${secs(s.endsIn)}</span>
     ${s.fix > 0 ? `<div class="bar fix"><div style="width:${Math.round(s.fix * 100)}%"></div></div>` : ''}</div>`;
 }
@@ -218,12 +218,13 @@ function mapScreen(view) {
   const dot = me ? `<g class="youpin"><circle class="youring" cx="${me.x}" cy="${me.y}" r="2.2"/><circle class="you" cx="${me.x}" cy="${me.y}" r="1.05"/><text x="${me.x}" y="${me.y - 2.8}">YOU</text></g>` : '';
   return `<div class="panel mapview">
     <div class="maphead"><b>Office map</b>
-      <span class="muted"><span class="key youkey">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> meeting table</span>
+      <span class="muted"><span class="key youkey">●</span> you · <span class="key task">!</span> your tasks${view.sabotage ? ' · <span class="key fix">●</span> fix here' : ''} · <span class="key table">■</span> stand-up table</span>
       <button data-action="map">Close <small>M</small></button></div>
     <svg viewBox="-1 -1 ${MAP.width + 2} ${MAP.height + 2}">${rooms}${rect(MAP.table, 'table')}${walls}${names}${hatches}${tasks}${fixes}${dot}</svg>
   </div>`;
 }
 
+const VITAL_LABELS = { alive: 'OK', frozen: 'MUTED', ejected: 'LET GO', disconnected: 'DISCONNECTED' };
 const ago = (ms) => (ms < 60000 ? `${Math.floor(ms / 1000)}s ago` : `${Math.floor(ms / 60000)}m ago`);
 
 // Admin, Vitals and Door log: the data comes from the server only while the screen is open.
@@ -240,7 +241,7 @@ function deviceScreen(view) {
       ${named.map((r) => `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${esc(r.name)}</text>`).join('')}${blips}</svg>`;
   } else if (device === 'vitals') {
     body = `<div class="vitals">${(screen ?? []).map((p) => `<div class="vital ${p.status}">${swatch(p.color)} ${esc(p.name)}
-      <span class="line"></span><b>${p.status === 'alive' ? 'OK' : p.status.toUpperCase()}</b></div>`).join('')}</div>`;
+      <span class="line"></span><b>${VITAL_LABELS[p.status]}</b></div>`).join('')}</div>`;
   } else {
     body = `<div class="doorlog">${(screen ?? []).length ? screen.map((e) => `<div>${swatch(e.color)} ${esc(e.sensor)} <span class="muted">${ago(e.ago)}</span></div>`).join('')
       : '<div class="muted">No one has passed a sensor yet.</div>'}</div>`;
@@ -274,8 +275,8 @@ function frozenScreen(view) {
       <div class="fz-victim">${figure(mine)}<div class="fz-ice"></div>
         <svg class="fz-cracks" viewBox="0 0 100 100"><path d="M50 0 L44 30 L58 46 L40 70 L52 100 M44 30 L20 38 M58 46 L84 40 M40 70 L18 86"/></svg>${flakes}</div>
     </div>
-    <div class="fz-title">FROZEN</div>
-    <div class="fz-sub">${you.frozenBy ? `${esc(you.frozenBy.name)} froze you. ` : ''}You're a ghost now: float through walls${you.role === 'saboteur' ? '' : ' and finish your tasks'}, and stay quiet in the room!</div>
+    <div class="fz-title">MUTED</div>
+    <div class="fz-sub">${you.frozenBy ? `${esc(you.frozenBy.name)} muted you. ` : ''}You're a lurker now: float through walls${you.role === 'saboteur' ? '' : ' and finish your tasks'}, and stay quiet in the room!</div>
   </div>`;
 }
 
@@ -289,14 +290,14 @@ function hud(view, state) {
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
-    ? `<div class="panel badge">GHOST<small>You're frozen. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
-    : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'IMPOSTER' : 'CREW'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
+    ? `<div class="panel badge">LURKER<small>You're muted. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
+    : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'QUIET QUITTER' : 'GRINDER'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
   const use = can.use;
   const sabButtons = sab ? `
       <div class="row">
-        <button class="freeze" data-action="sabotage" data-arg="blackout" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Blackout</button>
-        <button class="freeze" data-action="sabotage" data-arg="overheat" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Overheat</button>
-        <button class="freeze ${state.doorPick ? 'chosen' : ''}" data-action="doorPick" ${you.doorIn > 0 ? 'disabled' : ''}>Doors${you.doorIn > 0 ? ` ${secs(you.doorIn)}` : ''}</button>
+        <button class="freeze" data-action="sabotage" data-arg="blackout" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Wi-Fi down</button>
+        <button class="freeze" data-action="sabotage" data-arg="overheat" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Deadline crunch</button>
+        <button class="freeze ${state.doorPick ? 'chosen' : ''}" data-action="doorPick" ${you.doorIn > 0 ? 'disabled' : ''}>Revoke badges${you.doorIn > 0 ? ` ${secs(you.doorIn)}` : ''}</button>
       </div>
       ${state.doorPick && !you.doorIn ? `<div class="row doorpick">${MAP.lockable.map((r) =>
         `<button data-action="lockDoors" data-arg="${r.id}" ${view.doorLocks.some((l) => l.room === r.id) ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}</div>` : ''}
@@ -305,7 +306,7 @@ function hud(view, state) {
       <button data-action="hatchNext">Next hatch <small>Tab</small></button> <button data-action="use">Climb out <small>E</small></button></div>` : '';
   const buttons = you.alive ? `<div class="actions">
       ${sabButtons}
-      ${sab ? `<button class="freeze" data-action="freeze" ${can.freeze ? '' : 'disabled'}>Freeze ${you.freezeIn > 0 ? secs(you.freezeIn) : ''} <small>Q</small></button>` : ''}
+      ${sab ? `<button class="freeze" data-action="freeze" ${can.freeze ? '' : 'disabled'}>Mute ${you.freezeIn > 0 ? secs(you.freezeIn) : ''} <small>Q</small></button>` : ''}
       <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
       <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
     </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
@@ -325,9 +326,9 @@ function meetingSplash(view) {
   return `<div class="splash ${found ? 'found' : 'called'}">
     <div class="splash-bands"></div>
     <div class="splash-inner">
-      <div class="splash-title">${found ? 'BODY FOUND' : 'EMERGENCY MEETING'}</div>
+      <div class="splash-title">${found ? 'SLACKER SPOTTED' : 'EMERGENCY STAND-UP'}</div>
       <div class="splash-figures">${figure(caller)}${found ? figure(found, 'iced') : ''}</div>
-      <div class="splash-sub">${found ? `${esc(m.callerName)} found ${esc(m.foundName)} frozen` : `${esc(m.callerName)} called a meeting`}</div>
+      <div class="splash-sub">${found ? `${esc(m.callerName)} found ${esc(m.foundName)} muted` : `${esc(m.callerName)} called a stand-up`}</div>
     </div>
   </div>`;
 }
@@ -337,7 +338,7 @@ function meetingScreen(view, state) {
   const voting = view.phase === 'voting';
   const you = view.you;
   const canVote = voting && !you.spectator && you.alive && !m.votedIds.includes(you.id);
-  const head = m.foundName ? `${esc(m.callerName)} reported ${esc(m.foundName)}` : `${esc(m.callerName)} called a meeting`;
+  const head = m.foundName ? `${esc(m.callerName)} reported ${esc(m.foundName)}` : `${esc(m.callerName)} called a stand-up`;
   const targets = view.players.filter((p) => p.inRound && p.alive);
   const grid = [...targets, { id: 'skip', name: 'Skip', color: '#555' }].map((p) => `
     <button data-action="vote" data-arg="${esc(p.id)}" class="${state.myVote === p.id ? 'chosen' : ''}" ${canVote ? '' : 'disabled'}>
@@ -351,11 +352,11 @@ function meetingScreen(view, state) {
     : '';
   const note = !voting ? 'Talk it out! Voting opens when the timer ends or everyone presses Skip to voting.'
     : you.spectator ? 'Spectators watch the vote.'
-    : !you.alive ? "Ghosts can't vote."
+    : !you.alive ? "Lurkers can't vote."
     : m.votedIds.includes(you.id) ? 'Vote cast. Waiting for the others…'
-    : 'Tap who you think the imposter is, or Skip.';
+    : 'Tap who you think the quiet quitter is, or Skip.';
   return `<div class="center"><div class="panel meeting">
-    <div class="alarm">NIGHT SHIFT MEETING</div>
+    <div class="alarm">STAND-UP</div>
     <h2 style="text-align:center">${head}</h2>
     <div><b>${voting ? 'Voting' : 'Discussion'}</b><span class="timer">${secs(view.endsIn)}</span></div>
     <div class="muted">${note}</div>
@@ -373,7 +374,7 @@ function stars() {
 function ejectScreen(view, state) {
   const e = view.ejected;
   const who = e?.name ? view.players.find((p) => p.name === e.name) : null;
-  const text = !e?.name ? 'No one was ejected.' : `${esc(e.name)} was ${e.wasSaboteur ? 'the imposter' : 'crew'}.`;
+  const text = !e?.name ? 'No one was let go.' : `${esc(e.name)} was let go. They were ${e.wasSaboteur ? 'a Quiet Quitter' : 'a Grinder'}.`;
   // Each target with its vote count; unless votes are anonymous, the voters' colours too.
   const byTarget = new Map();
   for (const [v, t] of view.meeting?.votes ?? []) byTarget.set(t, [...(byTarget.get(t) ?? []), v]);
@@ -391,10 +392,10 @@ function ejectScreen(view, state) {
 function endScreen(view) {
   const crewWin = view.winner === 'crew';
   return `<div class="center"><div class="panel reveal">
-    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'CREW WIN' : 'IMPOSTERS WIN'}</div>
-    <h2>Imposter${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
+    <div class="role ${crewWin ? 'crew' : 'saboteur'}">${crewWin ? 'TARGETS HIT' : 'COMPANY FOLDED'}</div>
+    <h2>Quiet Quitter${view.saboteurNames.length > 1 ? 's' : ''}: ${esc(view.saboteurNames.join(', '))}</h2>
     <div class="roster">${(view.roster ?? []).map((p) => `<div class="${p.alive ? '' : 'out'}">${swatch(p.color)} ${esc(p.name)}
-      <span class="${p.role === 'saboteur' ? 'sab' : 'crew'}">${p.role === 'saboteur' ? 'Imposter' : 'Crew'}</span>${p.alive ? '' : ' <span class="muted">out</span>'}</div>`).join('')}</div>
+      <span class="${p.role === 'saboteur' ? 'sab' : 'crew'}">${p.role === 'saboteur' ? 'Quiet Quitter' : 'Grinder'}</span>${p.alive ? '' : ' <span class="muted">out</span>'}</div>`).join('')}</div>
     <div class="muted">Back to the lobby in ${secs(view.endsIn)}</div>
   </div></div>`;
 }

@@ -120,7 +120,7 @@ function renderChat(view) {
     return;
   }
   const dead = view.you.spectator || !view.you.alive;
-  chatInput.placeholder = dead ? 'Ghost chat (only ghosts see this)…' : 'Type a message…';
+  chatInput.placeholder = dead ? 'Lurker chat (only lurkers see this)…' : 'Type a message…';
   const msgs = view.meeting.chat;
   if (msgs.length === chatShown) return;
   // shortcut: rebuilds the whole log when it changes; fine for one meeting's worth (server keeps 80).
