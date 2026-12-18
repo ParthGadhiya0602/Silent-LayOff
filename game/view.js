@@ -62,6 +62,7 @@ export function viewFor(game, playerId, now) {
       stunnedIn: Math.max(0, (me.stunnedUntil ?? 0) - now),
       frozenBy: (me.stunnedUntil ?? 0) > now ? pick(game.players.get(me.frozenBy)) : null,
       watching: me.watching,
+      ejected: !!me.ejected,
       device: me.device ?? null,
       screen: me.device ? deviceData(game, me.device, now) : null,
     } : null,
@@ -75,7 +76,9 @@ export function viewFor(game, playerId, now) {
     hatchFlaps: game.hatchFlaps.map((f) => f.hatchId),
     doorLocks: (game.doorLocks ?? []).map((l) => ({ room: l.room, doors: l.doors, endsIn: Math.max(0, l.until - now) })),
     taskFx: (game.taskFx ?? []).filter((f) => f.until > now).map((f) => f.stationId),
-    cctvWatched: all.some((p) => p.watching),
+    // Lurkers (and spectators) chat with each other during play too.
+    ghostChat: game.phase === 'play' && (spectator || me?.alive === false) ? (game.ghostChat ?? []).map(({ name, color, text }) => ({ name, color, text, ghost: true })) : null,
+    cctvWatched: all.some((p) => p.watching && p.alive), // a lurker watching doesn't light the cameras
     settings: game.settings,
     frozenBlocks: game.frozenBlocks.map((b) => ({ ...b })),
     meeting: m ? {

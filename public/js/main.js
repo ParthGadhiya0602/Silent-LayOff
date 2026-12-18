@@ -112,8 +112,10 @@ const chatLog = document.getElementById('chat-log');
 const chatInput = document.getElementById('chat-input');
 let chatShown = 0;
 function renderChat(view) {
-  const open = (view.phase === 'discussion' || view.phase === 'voting') && !!view.you && !!view.meeting;
+  const playing = view.phase === 'play' && !!view.ghostChat; // lurker chat during the round
+  const open = playing || ((view.phase === 'discussion' || view.phase === 'voting') && !!view.you && !!view.meeting);
   chat.hidden = !open;
+  chat.classList.toggle('playchat', playing);
   if (!open) {
     chatShown = 0;
     chatLog.replaceChildren();
@@ -121,8 +123,9 @@ function renderChat(view) {
   }
   const dead = view.you.spectator || !view.you.alive;
   chatInput.placeholder = dead ? 'Lurker chat (only lurkers see this)…' : 'Type a message…';
-  const msgs = view.meeting.chat;
-  if (msgs.length === chatShown) return;
+  const msgs = playing ? view.ghostChat : view.meeting.chat;
+  if (msgs.length === chatShown && chat.dataset.mode === String(playing)) return;
+  chat.dataset.mode = String(playing);
   // shortcut: rebuilds the whole log when it changes; fine for one meeting's worth (server keeps 80).
   chatLog.replaceChildren(...msgs.map((m) => {
     const row = document.createElement('div');

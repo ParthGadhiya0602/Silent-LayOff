@@ -250,3 +250,10 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 .settingspop { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; cursor: default; }
 .settingspop .settings { margin: 10px 0 0; }
 .settingspop .maphead { display: flex; align-items: center; justify-content: space-between; }
+
+/* Lurker chat during the round: bottom-left, clear of the action buttons. */
+#chat.playchat { right: auto; left: 12px; bottom: 12px; max-height: 32vh; width: min(300px, 40vw); opacity: 0.92; }
+/* A lurker's stand-up screen has a cracked screen. */
+.meeting.cracked { position: relative; }
+.meeting.cracked::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M62 0 L55 22 L68 35 L50 52 L58 70 L44 100 M55 22 L30 30 L18 26 M68 35 L90 40 M50 52 L26 60 L10 74 M58 70 L80 82' fill='none' stroke='white' stroke-opacity='0.55' stroke-width='0.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }

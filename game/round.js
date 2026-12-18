@@ -39,7 +39,7 @@ export function startRound(game, byId, now, rng = Math.random) {
   });
   Object.assign(game, {
     frozenBlocks: [], meeting: null, ejected: null, winner: null, phase: 'reveal', phaseEndsAt: now + REVEAL_MS,
-    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [], doorLog: [], doorLocks: [],
+    sabotage: null, sabotageReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS, hatchFlaps: [], taskFx: [], doorLog: [], doorLocks: [], ghostChat: [],
     doorReadyAt: now + REVEAL_MS + SABOTAGE_COOLDOWN_MS,
     meetingReadyAt: now + REVEAL_MS + game.settings.meetingCooldownMs,
   });

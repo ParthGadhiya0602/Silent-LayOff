@@ -33,7 +33,12 @@ export function abilities(view) {
   const near = (p, r) => Math.hypot(p.x - me.x, p.y - me.y) <= r;
   const sab = you.role === 'saboteur';
   const task = you.tasks.find((t) => !t.done && near(t, USE_RANGE)) ?? null;
-  if (!you.alive) return { ...none, task, use: task && { kind: 'task', label: 'Task' } };
+  const cctv = near(MAP.cctvDesk, USE_RANGE);
+  const device = Object.keys(MAP.devices).find((k) => near(MAP.devices[k], USE_RANGE)) ?? null;
+  // Lurkers can still do tasks and use the cameras and info screens, nothing else.
+  if (!you.alive) {
+    return { ...none, task, cctv, device, use: task ? { kind: 'task', label: 'Task' } : cctv ? { kind: 'cctv', label: 'Cameras' } : device ? { kind: 'device', label: DEVICE_NAMES[device] } : null };
+  }
   if (you.inTunnel) return { ...none, use: { kind: 'out', label: 'Climb out' } };
   const can = {
     report: view.frozenBlocks.some((b) => near(b, REPORT_RANGE)),
@@ -42,8 +47,8 @@ export function abilities(view) {
       view.players.some((p) => p.id !== me.id && p.inRound && p.alive && !p.inTunnel && !view.partners.includes(p.name) && near(p, FREEZE_RANGE)),
     hatch: sab && MAP.hatches.some((h) => near(h, USE_RANGE)),
     task,
-    cctv: near(MAP.cctvDesk, USE_RANGE),
-    device: Object.keys(MAP.devices).find((k) => near(MAP.devices[k], USE_RANGE)) ?? null,
+    cctv,
+    device,
   };
   can.use = can.report ? { kind: 'report', label: 'Report' }
     : can.hatch ? { kind: 'hatch', label: 'Hatch' }
@@ -283,7 +288,7 @@ function hud(view, state) {
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
-    ? `<div class="panel badge">LURKER<small>You're muted. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
+    ? `<div class="panel badge">LURKER<small>${you.ejected ? 'You were let go' : "You're muted"}. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
     : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'QUIET QUITTER' : 'GRINDER'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
   const use = can.use;
   const sabButtons = sab ? `
@@ -302,7 +307,7 @@ function hud(view, state) {
       ${sab ? `<button class="freeze" data-action="freeze" ${can.freeze ? '' : 'disabled'}>Mute ${you.freezeIn > 0 ? secs(you.freezeIn) : ''} <small>Q</small></button>` : ''}
       <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
       <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
-    </div>` : `<div class="actions">${sabButtons}${sab ? '' : `<button data-action="use" ${use ? '' : 'disabled'}>Task <small>E</small></button>`}</div>`;
+    </div>` : `<div class="actions">${sabButtons}<button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button></div>`;
   const map = state.map ? mapScreen(view) : '';
   const frost = performance.now() < state.frostUntil ? '<div class="frostflash"></div>' : '';
   return frost + `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
@@ -348,7 +353,8 @@ function meetingScreen(view, state) {
     : !you.alive ? "Lurkers can't vote."
     : m.votedIds.includes(you.id) ? 'Vote cast. Waiting for the others…'
     : 'Tap who you think the quiet quitter is, or Skip.';
-  return `<div class="center"><div class="panel meeting">
+  // A lurker's voting screen is cracked: they watch but can't vote.
+  return `<div class="center"><div class="panel meeting ${!you.spectator && !you.alive ? 'cracked' : ''}">
     <div class="alarm">STAND-UP</div>
     <h2 style="text-align:center">${head}</h2>
     <div><b>${voting ? 'Voting' : 'Discussion'}</b><span class="timer">${secs(view.endsIn)}</span></div>

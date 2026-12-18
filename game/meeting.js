@@ -41,15 +41,19 @@ export function startMeeting(game, callerId, foundId, now) {
 
 // Discussion ends early once every connected living player says they're ready to vote.
 // Meeting chat. Ghosts' and spectators' messages are only shown to other ghosts and spectators.
+// During play only ghosts and spectators can chat, among themselves.
 export function sendChat(game, playerId, text, now) {
   const p = game.players.get(playerId);
-  if ((game.phase !== 'discussion' && game.phase !== 'voting') || !p || typeof text !== 'string') return false;
+  const ghost = !!p && (!p.inRound || !p.alive);
+  const playChat = game.phase === 'play' && ghost;
+  if ((game.phase !== 'discussion' && game.phase !== 'voting' && !playChat) || !p || typeof text !== 'string') return false;
   if (now - (p.lastChatAt ?? -Infinity) < CHAT_GAP_MS) return false;
   const clean = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX);
   if (!clean) return false;
   p.lastChatAt = now;
-  game.meeting.chat.push({ id: p.id, name: p.name, color: p.color, text: clean, ghost: !p.inRound || !p.alive });
-  if (game.meeting.chat.length > 80) game.meeting.chat.shift();
+  const log = playChat ? (game.ghostChat ??= []) : game.meeting.chat;
+  log.push({ id: p.id, name: p.name, color: p.color, text: clean, ghost });
+  if (log.length > 80) log.shift();
   return true;
 }
 

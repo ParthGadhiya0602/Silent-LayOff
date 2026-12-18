@@ -2,7 +2,7 @@
 export const PORT = 3100;
 export const TICK_HZ = 20;
 export const PLAYER_SPEED = 10; // units per second; ~13 s to cross the office, ~2.7 s across the screen
-export const GHOST_SPEED = 11;
+export const GHOST_SPEED = 12; // 1.2× the living
 export const PLAYER_RADIUS = 0.45; // collision circle; smaller than the body so you squeeze past furniture
 export const FREEZE_RANGE = 2.5;
 export const REPORT_RANGE = 3;
