@@ -45,6 +45,8 @@ export function resolveStatic(urlPath) {
 const env = process.env;
 const PUBLIC_URL = env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || (env.FLY_APP_NAME ? `https://${env.FLY_APP_NAME}.fly.dev` : null);
 const ROOM_CODE = (env.ROOM_CODE ?? '').trim().toLowerCase();
+// With HOST_CODE set, only a player who joins with it can be host (start, settings, end game).
+const HOST_CODE = (env.HOST_CODE ?? '').trim().toLowerCase();
 
 export function startServer(port = PORT) {
   const game = createGame();
@@ -65,13 +67,15 @@ export function startServer(port = PORT) {
 
   io.on('connection', (socket) => {
     socket.emit('build', BUILD);
-    socket.emit('needsCode', !!ROOM_CODE);
+    socket.emit('needsCode', { room: !!ROOM_CODE, host: !!HOST_CODE });
     socket.on('join', (msg, ack) => {
       // On a public link, ROOM_CODE keeps strangers out: players must type it to join.
-      const codeOk = !ROOM_CODE || String(msg?.code ?? '').trim().toLowerCase() === ROOM_CODE;
+      const code = String(msg?.code ?? '').trim().toLowerCase();
+      const isHostCode = !!HOST_CODE && code === HOST_CODE;
+      const codeOk = !ROOM_CODE || code === ROOM_CODE || isHostCode; // the host code also opens the room
       const r = playerOf(socket) ? { ok: false, error: 'already-joined' }
         : !codeOk ? { ok: false, error: 'code-wrong' }
-        : addPlayer(game, msg?.name, socket.id, Date.now());
+        : addPlayer(game, msg?.name, socket.id, Date.now(), !HOST_CODE || isHostCode);
       if (typeof ack === 'function') ack(r);
     });
     const act = (event, fn) => socket.on(event, (msg) => {

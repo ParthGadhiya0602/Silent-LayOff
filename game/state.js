@@ -24,7 +24,8 @@ function resetGame(game) {
   Object.assign(game, createGame());
 }
 
-export function addPlayer(game, rawName, socketId, now) {
+// canHost: false when the server has a HOST_CODE and this player didn't type it.
+export function addPlayer(game, rawName, socketId, now, canHost = true) {
   const name = typeof rawName === 'string' ? rawName.trim() : '';
   if (name.length < 1 || name.length > NAME_MAX) return { ok: false, error: 'name-invalid' };
   const id = name.toLowerCase();
@@ -34,6 +35,7 @@ export function addPlayer(game, rawName, socketId, now) {
     if (existing.connected) return { ok: false, error: 'name-taken' };
     existing.connected = true;
     existing.socketId = socketId;
+    existing.canHost ||= canHost;
     reassignHost(game);
     return { ok: true, playerId: id, reconnected: true };
   }
@@ -45,7 +47,7 @@ export function addPlayer(game, rawName, socketId, now) {
     id, name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], socketId, connected: true, joinedAt: now,
     x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
     inRound: game.phase === 'lobby', role: null, alive: true, freezeReadyAt: 0, meetingCallsLeft: 0,
-    tasks: [], inTunnel: null, watching: false, look: { ...DEFAULT_LOOK },
+    tasks: [], inTunnel: null, watching: false, look: { ...DEFAULT_LOOK }, canHost,
   });
   reassignHost(game);
   return { ok: true, playerId: id, reconnected: false };
@@ -90,6 +92,7 @@ export function setSettings(game, playerId, msg) {
 // Keeps the current host while connected; otherwise the earliest-joined connected player.
 export function reassignHost(game) {
   if (game.players.get(game.hostId)?.connected) return;
-  const connected = [...game.players.values()].filter((p) => p.connected).sort((a, b) => a.joinedAt - b.joinedAt);
+  // Only players allowed to host can become host; with none here, nobody can start or change settings.
+  const connected = [...game.players.values()].filter((p) => p.connected && p.canHost).sort((a, b) => a.joinedAt - b.joinedAt);
   game.hostId = connected[0]?.id ?? null;
 }
