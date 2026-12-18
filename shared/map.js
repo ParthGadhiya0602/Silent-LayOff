@@ -1,9 +1,8 @@
-// The team's real office floor, from the user's sketch and room-by-room descriptions.
-// World units; (0, 0) is the top-left corner. See docs/superpowers/specs/2026-12-17-night-shift-design.md.
-
-// The plan below is written in the units of the first draft; S shrinks every position and size
-// (not wall thickness) so rooms and corridors feel tighter: playtesters found too much empty floor.
-const S = 0.7;
+// The team's real office floor, traced from the user's floor-plan images (toilets left out on purpose).
+// See docs/superpowers/specs/2026-12-17-night-shift-design.md.
+// Positions below are written in plan pixels (the two images side by side, top-left at 0, 0);
+// S turns them into world units, 20 plan pixels to a unit. Wall thickness is not scaled.
+const S = 0.05;
 const k = (v) => Math.round(v * S * 1000) / 1000;
 const T = 0.4; // wall thickness
 const walls = [];
@@ -34,232 +33,233 @@ function vWall(x, y1, y2, gaps = [], extra = {}) {
 }
 
 // Outer walls. The entrance (left wall) stays closed in game; a glass door is drawn on it.
-hWall(0, 182.5, 0);
-hWall(0, 182.5, 68);
-vWall(0, 0, 68);
-vWall(182.5, 0, 30, [], { glass: true }); // Arena's glass wall facing the main road
-vWall(182.5, 30, 68);
-// 3 HR office
-vWall(26, 0, 21);
-vWall(39, 0, 21);
-hWall(26, 39, 21, [[29, 35]]);
-// Divider between the reception side and walking/workstations; HR-side opening is y 21-24
-vWall(39, 24, 68, [[37, 43], [57, 63]]);
-// 9 server room
-hWall(0, 39, 54);
-// 10 Suites, 11 Khusro, 12 War (5 Snacks + 6 Chill are one open area: no walls)
-vWall(54, 0, 20);
-vWall(74, 0, 20);
-vWall(94, 0, 20);
-hWall(54, 74, 20, [[61, 67]]);
-hWall(74, 94, 20, [[81, 87]]);
-hWall(94, 134, 20, [[111, 117]]);
-// 13 Arena: door on the left wall, bottom wall solid
-vWall(134, 0, 30, [[22, 28]]);
-hWall(134, 182.5, 30);
-// 14 Meeting room, 15 Kitchen
-vWall(132, 34, 68);
-vWall(157, 34, 68);
-hWall(132, 157, 34, [[141.5, 147.5]]);
-vWall(160, 34, 68);
-hWall(160, 182.5, 34, [[168, 174]]);
+hWall(0, 2420, 0);
+hWall(0, 2070, 835);
+vWall(0, 0, 835);
+vWall(2420, 0, 625, [], { glass: true }); // Arena's glass wall facing the main road
+// Operations: door in its bottom wall to the reception side
+hWall(0, 495, 255, [[265, 345]]);
+// Reception side | production floor: entry door at the top, server-room door at the bottom
+vWall(495, 0, 835, [[285, 365], [745, 825]]);
+// Debug space (door in its top wall: the plan shows none, so this is a design call) and server room
+vWall(315, 415, 835);
+hWall(315, 495, 415, [[370, 440]]);
+hWall(315, 495, 600);
+// Suits, Khusro and War room along the top, each with a door in its bottom wall
+vWall(1157, 0, 292);
+vWall(1500, 0, 292);
+vWall(1725, 0, 292);
+hWall(1157, 2090, 292, [[1270, 1345], [1545, 1620], [1745, 1825]]);
+// Arena: door in its left wall from the corridor; below it the corridor is closed off where the toilets were
+vWall(2090, 0, 717, [[315, 395]]);
+hWall(2090, 2420, 625);
+// Gulzar (door in its top wall) and the pantry (door from the corridor, plus a nook with the counter)
+vWall(1725, 415, 835);
+hWall(1725, 1980, 415, [[1760, 1820]]);
+hWall(1725, 1980, 640);
+vWall(1980, 415, 717, [[648, 710]]);
+hWall(1980, 2090, 717);
+vWall(2070, 717, 835);
 
 const furniture = [];
 const decor = [];
 const f = (kind, x, y, w, h) => furniture.push({ id: `${kind}-${furniture.length}`, kind, x: k(x), y: k(y), w: k(w), h: k(h) });
-const d = (kind, x, y, w = 0.6, h = 0.6) => decor.push({ kind, x: k(x), y: k(y), w: k(w), h: k(h) });
+const d = (kind, x, y, w = 12, h = 12) => decor.push({ kind, x: k(x), y: k(y), w: k(w), h: k(h) });
 const pt = (o) => ({ ...o, x: k(o.x), y: k(o.y), ...(o.w === undefined ? {} : { w: k(o.w), h: k(o.h) }) });
-const chair = (cx, cy) => f('chair', cx - 0.5, cy - 0.5, 1, 1);
-function chairsAround(x1, y1, x2, y2, perSide) {
-  for (let i = 0; i < perSide; i++) {
-    const cx = x1 + ((i + 0.5) * (x2 - x1)) / perSide;
-    chair(cx, y1 - 1.2);
-    chair(cx, y2 + 1.2);
+const chair = (cx, cy) => f('chair', cx - 8, cy - 8, 16, 16);
+// A long desk with a monitor in front of each seat and a plant on one end.
+function desk(x, y, w, h, seats) {
+  f('desk', x, y, w, h);
+  for (const [cx, cy] of seats) {
+    chair(cx, cy);
+    const mx = Math.min(Math.max(cx, x + 8), x + w - 20);
+    const my = Math.min(Math.max(cy, y + 4), y + h - 16);
+    d('monitor', mx - 6, my, 12, 12);
   }
-  chair(x1 - 1.4, (y1 + y2) / 2);
-  chair(x2 + 1.4, (y1 + y2) / 2);
 }
+// Production desks: 2 seats on each long side, 1 on each end.
+const pDesk = (x, y) => desk(x, y, 135, 64, [[x + 42, y - 15], [x + 97, y - 15], [x + 42, y + 80], [x + 97, y + 80], [x - 12, y + 33], [x + 150, y + 33]]);
+// Double desks along a wall (operations and the lounge).
+const wallDesk = (x, y, w, chairY) => { f('desk', x, y, w, 37); chair(x + w / 4, chairY); chair(x + (3 * w) / 4, chairY); };
 
-// 1 Entrance + 2 Reception
-d('glass-door', -0.3, 24, 0.6, 6);
-f('reception-desk', 6, 8, 16, 3);
-d('monitor', 13.7, 8.6);
-chair(10, 14.5);
-chair(18, 14.5);
-d('plant', 1.5, 1.5, 1, 1);
-d('plant', 23.5, 1.5, 1, 1);
-// 3 HR: cupboard on the top wall, a table with a chair on each side of the door
-f('cupboard', 27.5, 1.5, 10, 1);
-f('table', 27.5, 13, 2.5, 4);
-chair(28.75, 11);
-f('table', 35, 13, 2.5, 4);
-chair(36.25, 11);
-// 4 Waiting: L of two sofas, slideshow screen above the bottom sofa, small table, card reader
-f('sofa', 1.5, 34, 1.5, 14);
-f('sofa', 6, 51.5, 20, 1);
-d('wall-screen', 9, 53.4, 13, 0.3);
-f('small-table', 11, 40, 5, 3);
-d('card-reader', 38.4, 35.5, 0.4, 1);
-// 5 Snacks: counter with drawers, coffee and tea machine, water purifier
-f('counter', 40.5, 1.5, 12, 1);
-d('coffee-machine', 44.5, 1.5, 1, 0.8);
-d('coffee-machine', 46.5, 1.5, 1, 0.8);
-f('water-purifier', 52.6, 6, 1.2, 1.2);
-// 6 Chill: two separate sofas in an L, table with cards and puzzles
-f('sofa', 40, 9, 1.5, 7);
-f('sofa', 43.5, 19, 6.5, 1);
-f('small-table', 45, 12, 4, 2);
-d('card-deck', 46.8, 12.5);
-d('puzzle-box', 45.5, 12.6);
-// 8 Workstations: 8 tables, 6 chairs each, a monitor per seat, a plant per table
-for (const ty of [41, 55]) {
-  for (const tx of [46, 68, 90, 112]) {
-    f('desk', tx, ty, 8, 3);
-    for (let i = 0; i < 3; i++) {
-      const cx = tx + 1.5 + i * 2.5;
-      chair(cx, ty - 1.5);
-      chair(cx, ty + 4.5);
-      d('monitor', cx - 0.3, ty + 0.1);
-      d('monitor', cx - 0.3, ty + 2.3);
-    }
-    d('plant', tx + 7.2, ty + 1.2);
-  }
+// Reception: front desk with its chair behind, sofas around an oval table, plants, slideshow screen
+d('glass-door', -6, 385, 12, 115);
+f('reception-desk', 25, 310, 155, 45);
+chair(81, 296);
+d('monitor', 95, 318);
+f('sofa', 15, 615, 42, 110);
+f('sofa', 260, 617, 40, 113);
+f('sofa', 85, 767, 135, 50);
+f('small-table', 120, 650, 80, 50);
+d('wall-screen', 90, 825, 120, 6);
+d('plant', 270, 270, 20, 20);
+d('plant', 15, 795, 20, 20);
+d('card-reader', 488, 370, 8, 20);
+// Operations: four double desks on the top wall, three on the bottom wall
+for (const x of [8, 128, 249, 370]) wallDesk(x, 13, 112, 68);
+for (const x of [8, 120, 380]) wallDesk(x, 210, 102, 195);
+// Debug space: a table and a chair
+f('table', 360, 505, 87, 35);
+chair(405, 553);
+d('monitor', 398, 510);
+// Server room: two rack rows, UPS and AC unit
+for (const y of [660, 720]) f('server-rack', 330, y, 110, 12); // short of the right wall, so the aisle between them is easy to walk into
+f('ups', 325, 795, 30, 30);
+f('ac-unit', 400, 603, 80, 16);
+// Production lounge (top-left of the floor): two double desks, sofas and a table with cards and a puzzle
+for (const x of [530, 645]) wallDesk(x, 13, 102, 68);
+f('sofa', 513, 88, 39, 105);
+f('sofa', 580, 207, 105, 38);
+f('small-table', 602, 125, 63, 45);
+d('card-deck', 615, 135);
+d('puzzle-box', 640, 140);
+// Desks 9 and 10: upright desks, 6 seats each
+desk(840, 70, 65, 135, [[871, 55], [873, 220], [826, 112], [826, 167], [922, 112], [922, 167]]);
+desk(1015, 70, 65, 133, [[1047, 55], [1049, 219], [1000, 110], [1000, 165], [1096, 110], [1096, 165]]);
+// Desks 8, 7, 6, 5 (top row) and 1, 2, 3, 4 (bottom row)
+for (const x of [585, 830, 1075, 1320]) {
+  pDesk(x, 470);
+  pDesk(x, 650);
 }
-// Beside meeting room 14's outer wall: beanbags (upper), first-aid box, fridge (lower)
-f('beanbag', 128.5, 36.5, 1.5, 1.5);
-f('beanbag', 128.5, 40.5, 1.5, 1.5);
-f('beanbag', 128.5, 46.5, 1.5, 1.5);
-d('first-aid', 131.4, 43.5, 0.4, 1);
-f('fridge', 129.5, 57, 1.5, 7);
-// 9 Server room: rack rows, UPS, AC unit
-for (const ry of [57.5, 62.5]) {
-  f('server-rack', 4, ry, 11, 1);
-  f('server-rack', 19, ry, 11, 1);
+for (const x of [585, 830, 1075, 1320]) d('plant', x + 120, 480);
+f('cupboard', 1582, 730, 113, 87);
+// Suits: table with 4 chairs, cabinet, sofa on the right wall, TV on the left wall
+f('table', 1168, 93, 197, 60);
+for (const [cx, cy] of [[1242, 80], [1307, 80], [1217, 167], [1287, 167]]) chair(cx, cy);
+f('cupboard', 1168, 30, 37, 63);
+f('sofa', 1433, 65, 49, 130);
+d('tv', 1161, 180, 6, 80);
+// Khusro: long table, chairs on both sides, cabinet, TV on the right wall
+f('table', 1590, 5, 60, 223);
+for (const cy of [50, 117, 185]) chair(1575, cy);
+for (const cy of [95, 163]) chair(1665, cy);
+f('cupboard', 1650, 5, 60, 42);
+d('tv', 1715, 200, 6, 80);
+// War room: long table with 8 chairs and one at the end, TV on the top wall
+f('table', 1813, 100, 269, 57);
+for (const cx of [1860, 1923, 1987, 2045]) {
+  chair(cx, 85);
+  chair(cx, 170);
 }
-f('ups', 33, 64, 3, 2);
-f('ac-unit', 2, 66.6, 4, 1);
-// 10 Suites: table two rows deep, 3-seat sofa on the right, TV on the left wall
-f('table', 57, 8, 8, 2);
-for (const cx of [58.5, 61, 63.5]) {
-  chair(cx, 6.5);
-  chair(cx, 11.8);
-}
-f('sofa', 69.5, 5, 2, 8);
-d('tv', 54.2, 6, 0.3, 8);
-// 11 Khusro: centre table, 8 chairs, TV on the right wall
-f('table', 79, 7, 10, 5);
-chairsAround(79, 7, 89, 12, 3);
-d('tv', 93.5, 6, 0.3, 8);
-// 12 War: long centre table, chairs all around, TV on the top wall
-f('table', 104, 7, 20, 5);
-chairsAround(104, 7, 124, 12, 6);
-d('tv', 108, 0.2, 12, 0.3);
-// 13 Arena: meeting table along the glass wall, foosball on the left, TV on the top wall
-f('table', 168, 5, 4, 19);
-const table = pt({ x: 168, y: 5, w: 4, h: 19 });
-for (const cy of [7, 11, 15, 19, 23]) {
-  chair(166.2, cy);
-  chair(173.8, cy);
-}
-f('foosball', 137, 12, 5, 5);
-d('tv', 150, 0.2, 10, 0.3);
-// 14 Meeting room: centre table, chairs around, TV on the bottom wall
-f('table', 139, 47, 11, 9);
-chairsAround(139, 47, 150, 56, 3);
-d('tv', 140, 67.5, 9, 0.3);
-// 15 Kitchen: counter with sink along the right wall, oven, shelves with plates on the bottom wall
-f('counter', 180, 38, 1.5, 24);
-d('sink', 180.2, 41.5, 1.1, 1.5);
-f('oven', 180, 62.5, 1.5, 2);
-f('shelf', 163, 66.2, 14, 1.2);
-d('plates', 165, 66.3, 10, 0.8);
+chair(1795, 128);
+d('tv', 1840, 4, 120, 6);
+// Arena: two meeting tables with 6 chairs each, foosball, L-sofa with a small table, TV on the top wall
+const arenaTable = (x) => {
+  f('table', x, 100, 65, 135);
+  for (const [cx, cy] of [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]]) chair(cx, cy);
+};
+arenaTable(2155);
+arenaTable(2305);
+f('foosball', 2300, 290, 90, 70);
+f('sofa', 2110, 460, 55, 120);
+f('sofa', 2165, 530, 130, 50);
+f('small-table', 2200, 455, 65, 43);
+d('tv', 2200, 4, 140, 6);
+// Gulzar: table with chairs on both sides, a side cabinet, TV on the left wall
+f('table', 1813, 477, 47, 148);
+for (const cy of [500, 545, 595]) chair(1795, cy);
+for (const cy of [500, 545]) chair(1875, cy);
+f('cupboard', 1862, 591, 46, 34);
+d('tv', 1729, 480, 6, 80);
+// Pantry: fridge, counter with sink and plates on the bottom wall, coffee counter in the nook, water purifier, oven
+f('fridge', 1729, 660, 30, 60);
+f('counter', 1760, 812, 160, 19);
+d('sink', 1810, 814, 30, 15);
+d('plates', 1860, 815, 40, 12);
+f('counter', 2037, 733, 25, 82);
+d('coffee-machine', 2040, 745, 20, 16);
+d('coffee-machine', 2040, 775, 20, 16);
+f('water-purifier', 1940, 790, 24, 24);
+f('oven', 1729, 760, 30, 40);
+d('first-aid', 1972, 600, 8, 20);
 
 // Task stations: where a crew member stands to play a mini-game (game: cables | code | hold).
 const stations = [
-  { id: 'plant', room: 'reception', label: 'Water the plant', game: 'hold', x: 23, y: 4 },
-  { id: 'files', room: 'hr', label: 'File the records', game: 'code', x: 32.5, y: 4 },
-  { id: 'coffee', room: 'snacks', label: 'Brew coffee', game: 'hold', x: 45.5, y: 4 },
-  { id: 'puzzle', room: 'chill', label: 'Finish the puzzle', game: 'cables', x: 47, y: 16 },
-  { id: 'slides', room: 'waiting', label: 'Fix the slideshow', game: 'cables', x: 15.5, y: 49.5 },
-  { id: 'network', room: 'server', label: 'Patch the network', game: 'cables', x: 9.5, y: 60 },
-  { id: 'update', room: 'workstations', label: 'Update a PC', game: 'code', x: 50, y: 49 },
-  { id: 'reboot', room: 'workstations', label: 'Reboot a PC', game: 'hold', x: 116, y: 49 },
-  { id: 'suites-tv', room: 'suites', label: 'Connect the TV', game: 'cables', x: 55.8, y: 10 },
-  { id: 'khusro-tv', room: 'khusro', label: 'Connect the TV', game: 'cables', x: 92.3, y: 10 },
-  { id: 'projector', room: 'war', label: 'Set up the screen', game: 'code', x: 114, y: 2.6 },
-  { id: 'foosball', room: 'arena', label: 'Fix the foosball', game: 'hold', x: 139.5, y: 19 },
-  { id: 'meeting-tv', room: 'meeting14', label: 'Book the room', game: 'code', x: 144.5, y: 65.8 },
-  { id: 'fridge', room: 'workstations', label: 'Restock the fridge', game: 'hold', x: 127.6, y: 60.5 },
-  { id: 'dishes', room: 'kitchen', label: 'Wash the dishes', game: 'hold', x: 178.6, y: 42.2 },
+  { id: 'plant', room: 'reception', label: 'Water the plant', game: 'hold', x: 294, y: 296 },
+  { id: 'files', room: 'operations', label: 'File the records', game: 'code', x: 430, y: 192 },
+  { id: 'coffee', room: 'pantry', label: 'Brew coffee', game: 'hold', x: 2020, y: 770 },
+  { id: 'puzzle', room: 'production', label: 'Finish the puzzle', game: 'cables', x: 634, y: 188 },
+  { id: 'slides', room: 'reception', label: 'Fix the slideshow', game: 'cables', x: 152, y: 752 },
+  { id: 'network', room: 'server', label: 'Patch the network', game: 'cables', x: 400, y: 696 },
+  { id: 'update', room: 'production', label: 'Update a PC', game: 'code', x: 652, y: 558 },
+  { id: 'reboot', room: 'production', label: 'Reboot a PC', game: 'hold', x: 1388, y: 744 },
+  { id: 'suits-tv', room: 'suits', label: 'Connect the TV', game: 'cables', x: 1180, y: 220 },
+  { id: 'khusro-tv', room: 'khusro', label: 'Connect the TV', game: 'cables', x: 1698, y: 240 },
+  { id: 'projector', room: 'war', label: 'Set up the screen', game: 'code', x: 1900, y: 28 },
+  { id: 'foosball', room: 'arena', label: 'Fix the foosball', game: 'hold', x: 2345, y: 380 },
+  { id: 'meeting-tv', room: 'gulzar', label: 'Book the room', game: 'code', x: 1750, y: 520 },
+  { id: 'debug', room: 'debug', label: 'Fix the bug', game: 'code', x: 450, y: 565 },
+  { id: 'dishes', room: 'pantry', label: 'Wash the dishes', game: 'hold', x: 1826, y: 790 },
 ].map(pt);
-// Floor hatches; a saboteur moves between hatches of the same network.
+// Floor hatches; an imposter moves between hatches of the same network.
 const hatches = [
-  { id: 'h-reception', network: 'west', x: 23, y: 20 },
-  { id: 'h-server', network: 'west', x: 17, y: 66 },
-  { id: 'h-snacks', network: 'west', x: 48, y: 7 },
-  { id: 'h-suites', network: 'middle', x: 60, y: 17 },
-  { id: 'h-production', network: 'middle', x: 101, y: 64 },
-  { id: 'h-waiting', network: 'middle', x: 33, y: 30 },
-  { id: 'h-war', network: 'east', x: 130, y: 16 },
-  { id: 'h-kitchen', network: 'east', x: 170, y: 50 },
-  { id: 'h-arena', network: 'east', x: 145, y: 25 },
+  { id: 'h-operations', network: 'west', x: 240, y: 130 },
+  { id: 'h-reception', network: 'west', x: 200, y: 560 },
+  { id: 'h-server', network: 'west', x: 440, y: 760 },
+  { id: 'h-lounge', network: 'middle', x: 740, y: 150 },
+  { id: 'h-production', network: 'middle', x: 1020, y: 590 },
+  { id: 'h-suits', network: 'middle', x: 1320, y: 230 },
+  { id: 'h-war', network: 'east', x: 1900, y: 230 },
+  { id: 'h-gulzar', network: 'east', x: 1940, y: 470 },
+  { id: 'h-arena', network: 'east', x: 2200, y: 360 },
 ].map(pt);
-// Sabotage fix points: the kitchen breaker (blackout) and two server-room panels (overheat).
+// Sabotage fix points: the pantry breaker (blackout) and two server-room panels (overheat).
 // x, y is where a player stands; mount is the panel box on the wall (its size isn't scaled).
-const panel = (x, y, m) => ({ x: k(x), y: k(y), mount: { x: k(m.x), y: k(m.y), w: m.w, h: m.h } });
+const panel = (x, y, m) => ({ x: k(x), y: k(y), mount: { x: m.x, y: m.y, w: m.w, h: m.h } });
 const panels = {
-  breaker: panel(161.2, 40, { x: 160.2, y: 39.4, w: 0.3, h: 1.2 }),
-  heatA: panel(1.3, 60, { x: 0.2, y: 59.4, w: 0.3, h: 1.2 }),
-  heatB: panel(36.5, 56.2, { x: 35.9, y: 54.2, w: 1.2, h: 0.3 }),
+  breaker: panel(1745, 740, { x: 86.45, y: 36.4, w: 0.3, h: 1.2 }),
+  heatA: panel(335, 765, { x: 15.95, y: 37.6, w: 0.3, h: 1.2 }),
+  heatB: panel(342, 620, { x: 16.5, y: 30.2, w: 1.2, h: 0.3 }),
 };
 // The CCTV desk (front of the reception desk). Six cameras each watch one sixth of the office,
 // so together the feeds cover the whole floor; `mount` is where the camera hangs on a wall.
-const cctvDesk = pt({ x: 14, y: 12.6 });
+const cctvDesk = pt({ x: 102, y: 375 });
 const cameras = [
-  { id: 'cam-1', label: 'Reception · HR · Snacks', x: 30.4, y: 17, mount: { x: 25.6, y: 12 } },
-  { id: 'cam-2', label: 'Suites · Khusro · War', x: 91.25, y: 17, mount: { x: 100, y: 20.6 } },
-  { id: 'cam-3', label: 'Arena', x: 152.1, y: 17, mount: { x: 134.6, y: 4 } },
-  { id: 'cam-4', label: 'Waiting · Server', x: 30.4, y: 51, mount: { x: 38.6, y: 46 } },
-  { id: 'cam-5', label: 'Production', x: 91.25, y: 51, mount: { x: 100, y: 67.6 } },
-  { id: 'cam-6', label: 'Meeting Room · Kitchen', x: 152.1, y: 51, mount: { x: 181.9, y: 66 } },
-].map((c) => ({ ...pt(c), mount: pt(c.mount) }));
+  { id: 'cam-1', label: 'Operations · Reception', mount: { x: 24.45, y: 4 } },
+  { id: 'cam-2', label: 'Lounge · Desks 9–10 · Suits', mount: { x: 57.6, y: 4 } },
+  { id: 'cam-3', label: 'Khusro · War Room · Arena', mount: { x: 100, y: 0.6 } },
+  { id: 'cam-4', label: 'Reception · Debug · Server', mount: { x: 15.5, y: 33 } },
+  { id: 'cam-5', label: 'Production Floor', mount: { x: 60, y: 41.15 } },
+  { id: 'cam-6', label: 'Gulzar · Pantry · Arena', mount: { x: 104.25, y: 24 } },
+].map((c, i) => ({ ...c, x: ((i % 3) + 0.5) * k(2420 / 3), y: (i < 3 ? 0.5 : 1.5) * k(835 / 2) }));
+
+// Meeting table: the Arena's left table. Seats: around both Arena tables, plus three between them.
+const table = pt({ x: 2155, y: 100, w: 65, h: 135 });
+const seatsAround = (x) => [[x + 32, 90], [x + 32, 250], [x - 12, 145], [x - 12, 200], [x + 77, 145], [x + 77, 200]];
 
 export const MAP = {
-  width: k(182.5),
-  height: k(68),
+  width: k(2420),
+  height: k(835),
+  // Later rooms draw their floor on top of earlier ones. Rooms with no name are floor patches without a label.
   rooms: [
-    { id: 'entrance', name: 'Entrance', x: 0, y: 23, w: 3, h: 8 },
-    { id: 'reception', name: 'Reception', x: 0, y: 0, w: 26, h: 24 },
-    { id: 'hr', name: 'HR Office', x: 26, y: 0, w: 13, h: 21 },
-    { id: 'waiting', name: 'Waiting Area', x: 0, y: 24, w: 39, h: 30 },
-    { id: 'snacks', name: 'Snacks', x: 39, y: 0, w: 15, h: 10 },
-    { id: 'chill', name: 'Chill Area', x: 39, y: 10, w: 15, h: 11 },
-    { id: 'walking', name: 'Walking Area', x: 39, y: 20, w: 143.5, h: 14 },
-    { id: 'workstations', name: 'Production', x: 39, y: 34, w: 93, h: 34 },
-    { id: 'server', name: 'Server Room', x: 0, y: 54, w: 39, h: 14 },
-    { id: 'suites', name: 'Suites', x: 54, y: 0, w: 20, h: 20 },
-    { id: 'khusro', name: 'Khusro', x: 74, y: 0, w: 20, h: 20 },
-    { id: 'war', name: 'War Room', x: 94, y: 0, w: 40, h: 20 },
-    { id: 'arena', name: 'Arena', x: 134, y: 0, w: 48.5, h: 30 },
-    { id: 'meeting14', name: 'Meeting Room', x: 132, y: 34, w: 25, h: 34 },
-    { id: 'kitchen', name: 'Kitchen', x: 160, y: 34, w: 22.5, h: 34 },
+    { id: 'operations', name: 'Operations', x: 0, y: 0, w: 495, h: 255 },
+    { id: 'reception', name: 'Reception', x: 0, y: 255, w: 495, h: 580 },
+    { id: 'debug', name: 'Debug Space', x: 315, y: 415, w: 180, h: 185 },
+    { id: 'server', name: 'Server Room', x: 315, y: 600, w: 180, h: 235 },
+    { id: 'production', name: 'Production Floor', x: 495, y: 0, w: 1230, h: 835 },
+    { id: 'suits', name: 'Suits', x: 1157, y: 0, w: 343, h: 292 },
+    { id: 'khusro', name: 'Khusro', x: 1500, y: 0, w: 225, h: 292 },
+    { id: 'war', name: 'War Room', x: 1725, y: 0, w: 365, h: 292 },
+    { id: 'corridor', name: 'Corridor', x: 1725, y: 292, w: 365, h: 123 },
+    { id: 'corridor-s', name: '', x: 1980, y: 415, w: 110, h: 302 },
+    { id: 'arena', name: 'Arena', x: 2090, y: 0, w: 330, h: 625 },
+    { id: 'gulzar', name: 'Gulzar', x: 1725, y: 415, w: 255, h: 225 },
+    { id: 'pantry', name: 'Pantry', x: 1725, y: 640, w: 255, h: 195 },
+    { id: 'pantry-nook', name: '', x: 1980, y: 717, w: 90, h: 118 },
   ].map(pt),
   walls,
   doors,
   furniture,
   decor,
-  spawns: [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 56].map((x) => pt({ x, y: 27 })),
+  // In the open strip of the production floor between the lounge and the desks.
+  spawns: Array.from({ length: 15 }, (_, i) => pt({ x: 560 + i * 72, y: 370 })),
   table,
   stations,
   hatches,
   panels,
   cctvDesk,
   cameras,
-  // 10 seats beside the chairs, 2 at the table ends, 3 in a second row for big games.
-  seats: [
-    ...[7, 11, 15, 19, 23].flatMap((y) => [{ x: 164.8, y }, { x: 175.2, y }]),
-    { x: 170, y: 2.8 }, { x: 170, y: 26.2 }, { x: 163.4, y: 9 }, { x: 163.4, y: 13 }, { x: 163.4, y: 17 },
-  ].map(pt),
+  seats: [...seatsAround(2155), ...seatsAround(2305), [2262, 145], [2262, 200], [2262, 260]].map(([x, y]) => pt({ x, y })),
 };
 
 // Everything that blocks movement. Chairs and beanbags don't: they are small and would snag players.

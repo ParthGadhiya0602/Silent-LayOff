@@ -63,7 +63,7 @@ const helpGuide = (settings) => `<div class="panel help">
   <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Imposter</b> (two with 7+ players, three with 11+), and imposters know each other.</p>
   <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
   <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room.</p>
-  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Kitchen. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
+  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
   <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E), once per round. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
   <p><b>Map.</b> Press <b>Map</b> (M) to see the office, where you are, your tasks and the meeting table.</p>
@@ -136,7 +136,7 @@ function sabotageAlert(view) {
   const s = view.sabotage;
   if (!s) return '';
   const text = s.kind === 'blackout'
-    ? 'BLACKOUT: fix the breaker in the Kitchen'
+    ? 'BLACKOUT: fix the breaker in the Pantry'
     : 'SERVERS OVERHEATING: two crew stand on both Server Room panels';
   return `<div class="panel alert"><b>${text}</b><span class="timer">${secs(s.endsIn)}</span>
     ${s.fix > 0 ? `<div class="bar fix"><div style="width:${Math.round(s.fix * 100)}%"></div></div>` : ''}</div>`;
@@ -191,7 +191,7 @@ function mapScreen(view) {
   const me = view.players.find((p) => p.id === you.id);
   const rect = (r, cls) => `<rect class="${cls}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
   const rooms = MAP.rooms.map((r) => rect(r, 'room')).join('');
-  const names = MAP.rooms.filter((r) => r.id !== 'entrance')
+  const names = MAP.rooms.filter((r) => r.name)
     .map((r) => `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${esc(r.name)}</text>`).join('');
   const walls = MAP.walls.map((w) => rect(w, 'wall')).join('');
   const tasks = you.tasks.filter((t) => !t.done).map((t) => `<g class="task"><circle cx="${t.x}" cy="${t.y}" r="1.1"/><text x="${t.x}" y="${t.y + 0.5}">!</text></g>`).join('');

@@ -48,11 +48,11 @@ test('movement speed in open floor', () => {
 
 test('wall stops a living player, ghost walks through', () => {
   const g = startedGame(4); const [a, b] = [g.players.get('p1'), g.players.get('p2')];
-  a.x = 36.4; a.y = 7; b.x = 36.4; b.y = 7; b.alive = false; // chill area, Suites wall at x 37.8
+  a.x = 23.4; a.y = 6; b.x = 23.4; b.y = 6; b.alive = false; // operations, its right wall at x 24.75
   setInput(g, 'p1', { x: 1, y: 0 }); setInput(g, 'p2', { x: 1, y: 0 });
   tick(g, 1000, 1000);
-  assert.ok(Math.abs(a.x - (37.8 - 0.2 - PLAYER_RADIUS)) < 1e-3, `living x=${a.x}`); // flush against the wall
-  assert.ok(Math.abs(b.x - (36.4 + GHOST_SPEED)) < 1e-9, `ghost x=${b.x}`);
+  assert.ok(Math.abs(a.x - (24.75 - 0.2 - PLAYER_RADIUS)) < 1e-3, `living x=${a.x}`); // flush against the wall
+  assert.ok(Math.abs(b.x - (23.4 + GHOST_SPEED)) < 1e-9, `ghost x=${b.x}`);
 });
 
 test('no movement during reveal; spectators and disconnected players do not move', () => {

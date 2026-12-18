@@ -4,16 +4,16 @@ import { MAP, SOLIDS } from '../shared/map.js';
 import { circleRectOverlap } from '../shared/collision.js';
 import { PLAYER_RADIUS, MAX_PLAYERS } from '../shared/constants.js';
 
-const ROOM_IDS = ['entrance', 'reception', 'hr', 'waiting', 'snacks', 'chill', 'walking', 'workstations',
-  'server', 'suites', 'khusro', 'war', 'arena', 'meeting14', 'kitchen'];
+const ROOM_IDS = ['operations', 'reception', 'debug', 'server', 'production', 'suits', 'khusro', 'war',
+  'corridor', 'corridor-s', 'arena', 'gulzar', 'pantry', 'pantry-nook'];
 
 const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 const blocked = (x, y) => SOLIDS.some((s) => circleRectOverlap(x, y, PLAYER_RADIUS, s));
 const room = (id) => MAP.rooms.find((r) => r.id === id);
 
-test('size 127.75 × 47.6 (first draft at 70%) and all 15 room ids present', () => {
-  assert.equal(MAP.width, 127.75);
-  assert.equal(MAP.height, 47.6);
+test('size 121 × 41.75 (floor plan at 20 px a unit) and all room ids present', () => {
+  assert.equal(MAP.width, 121);
+  assert.equal(MAP.height, 41.75);
   assert.deepEqual(MAP.rooms.map((r) => r.id).sort(), [...ROOM_IDS].sort());
 });
 
@@ -28,15 +28,15 @@ test('no spawn or seat overlaps a solid', () => {
   for (const p of [...MAP.spawns, ...MAP.seats]) assert.equal(blocked(p.x, p.y), false, JSON.stringify(p));
 });
 
-test('spawns inside walking area, table and seats inside the Arena', () => {
-  for (const p of MAP.spawns) assert.ok(inside(p, room('walking')), JSON.stringify(p));
+test('spawns on the production floor, table and seats inside the Arena', () => {
+  for (const p of MAP.spawns) assert.ok(inside(p, room('production')), JSON.stringify(p));
   const arena = room('arena');
   assert.ok(inside(MAP.table, arena) && inside({ x: MAP.table.x + MAP.table.w, y: MAP.table.y + MAP.table.h }, arena));
   for (const p of MAP.seats) assert.ok(inside(p, arena), JSON.stringify(p));
 });
 
 test('every door from the spec table is a gap at least 3 units wide', () => {
-  assert.equal(MAP.doors.length, 9); // HR, 2 on the x 39 divider, Suites, Khusro, War, Arena, 14, Kitchen
+  assert.equal(MAP.doors.length, 10); // Operations, entry, server, debug, Suits, Khusro, War, Arena, Gulzar, Pantry
   for (const d of MAP.doors) {
     assert.ok(Math.max(d.w, d.h) >= 3, JSON.stringify(d));
     // sample along the gap's long axis: the centre line must be free of walls

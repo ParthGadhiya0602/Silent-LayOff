@@ -14,9 +14,9 @@ const WALL_H = 1.6;
 const INTERP_MS = 100;
 
 const FLOORS = {
-  entrance: '#3b3b4f', reception: '#4a4560', hr: '#4c5848', waiting: '#4a4560', snacks: '#5b4a3a', chill: '#3f5560',
-  walking: '#353a52', workstations: '#2f3d55', server: '#272a33', suites: '#4a3f5a', khusro: '#463e5e', war: '#523a3a',
-  arena: '#3a5240', meeting14: '#4a3f5a', kitchen: '#56504a',
+  operations: '#4c5848', reception: '#4a4560', debug: '#3f5560', server: '#272a33', production: '#2f3d55',
+  suits: '#4a3f5a', khusro: '#463e5e', war: '#523a3a', corridor: '#353a52', 'corridor-s': '#353a52',
+  arena: '#3a5240', gulzar: '#4a3f5a', pantry: '#56504a', 'pantry-nook': '#56504a',
 };
 // kind: [height, colour, base height]
 const FURNITURE = {
@@ -176,7 +176,7 @@ function buildOffice(scene) {
     scene.add(m);
     return m;
   };
-  // Kitchen breaker (yellow) and the two server panels, each with its light on the side facing the room.
+  // Pantry breaker (yellow) and the two server panels, each with its light on the side facing the room.
   const panelLights = Object.fromEntries(Object.entries(MAP.panels).map(([id, { mount: m }]) => {
     box(m.x, m.y, m.w, m.h, 0.9, 0.6, id === 'breaker' ? '#c9b458' : '#8a8f9c');
     const upright = m.w < m.h; // on a left/right wall
@@ -204,7 +204,7 @@ function buildOffice(scene) {
   const blinkMat = new THREE.MeshBasicMaterial({ color: '#33ff88' });
   const blinkers = [];
   for (const f of MAP.furniture.filter((q) => q.kind === 'server-rack')) {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; 0.8 + i * 1.8 < f.w; i++) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), blinkMat.clone());
       m.position.set(f.x + 0.8 + i * 1.8, 0.6 + (i % 3) * 0.6, f.y + f.h + 0.03);
       scene.add(m);
@@ -212,7 +212,7 @@ function buildOffice(scene) {
     }
   }
 
-  // Waiting-area slideshow: cycling pixel-art "photos".
+  // Reception slideshow: cycling pixel-art "photos".
   const slideCanvas = Object.assign(document.createElement('canvas'), { width: 64, height: 24 });
   const slideTex = new THREE.CanvasTexture(slideCanvas);
   slideTex.magFilter = THREE.NearestFilter; // the photos are pixel art; keep their pixels crisp
@@ -429,7 +429,7 @@ export function initRenderer(canvas) {
   }
   const roomLayer = document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'roomtags' }), document.getElementById('ui'));
   Object.assign(roomLayer.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
-  const roomTags = MAP.rooms.filter((r) => r.id !== 'entrance').map((r) => {
+  const roomTags = MAP.rooms.filter((r) => r.name).map((r) => {
     const el = roomLayer.appendChild(Object.assign(document.createElement('div'), { className: 'roomtag', textContent: r.name }));
     return { el, at: new THREE.Vector3(r.x + 0.8, 0, r.y + 0.8) }; // top-left corner: clear of tables and of players at the centre
   });

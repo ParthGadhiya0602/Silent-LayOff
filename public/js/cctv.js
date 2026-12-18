@@ -1,7 +1,7 @@
 // CCTV layout shared by the renderer (draws the feeds) and the UI (frames and labels on top).
 import { MAP } from '/shared/map.js';
 
-export const CAM_OFFSET = { x: 0, y: 22, z: 9 }; // where every camera sits relative to what it looks at: steep, close to top-down
+export const CAM_OFFSET = { x: 0, y: 18, z: 15 }; // where every camera sits relative to what it looks at: about 40° from straight down, so wall fronts and players' fronts show
 export const TILT = Math.cos(Math.atan2(CAM_OFFSET.z, CAM_OFFSET.y)); // ground depth shrinks by this on screen
 // Each camera shows exactly one sixth of the office (3 across, 2 down), so the feeds tile with no repeats.
 export const FEED_AREA = { w: MAP.width / 3, h: MAP.height / 2 };
