@@ -33,11 +33,12 @@ export function endSabotage(game, now) {
   game.sabotageReadyAt = now + SABOTAGE_COOLDOWN_MS;
 }
 
-// Fixing = living crew standing on the panel(s) for FIX_HOLD_MS without a break.
+// Fixing = living players standing on the panel(s) for FIX_HOLD_MS without a break.
+// Imposters can fix too, to look like crew (or to stop a Blackout that hurts their partner's cover).
 export function sabotageTick(game, now, dtMs) {
   const s = game.sabotage;
   if (!s || game.phase !== 'play') return;
-  const fixers = [...game.players.values()].filter((p) => p.inRound && p.alive && p.connected && p.role === 'crew' && !p.inTunnel);
+  const fixers = [...game.players.values()].filter((p) => p.inRound && p.alive && p.connected && !p.inTunnel);
   const at = (pt) => fixers.filter((p) => Math.hypot(p.x - pt.x, p.y - pt.y) <= USE_RANGE);
   let fixing;
   if (s.kind === 'blackout') fixing = at(MAP.panels.breaker).length > 0;

@@ -67,7 +67,7 @@ const helpGuide = (settings) => `<div class="panel help">
   <p><b>Roles.</b> Everyone gets a secret role when the round starts. Most of you are <b class="crew">Crew</b>. One player is the <b class="sab">Imposter</b> (two with 7+ players, three with 11+), and imposters know each other.</p>
   <p><b class="crew">Crew:</b> walk to the <b>yellow rings</b> and press <b>Use</b> (E) to do your tasks. Every task fills the task bar. <b>Long</b> tasks have two steps in two rooms. <b>Everyone</b> tasks are on every player's list, so someone faking a task nobody else has is suspicious. Some tasks are <b>visual</b>: when crew finish them a green beam lights up for everyone nearby, which proves that player is crew. Watch who goes where, report frozen teammates, and vote the saboteur out.</p>
   <p><b class="sab">Imposter:</b> act normal and pretend to do tasks. Walk up to someone and press <b>Freeze</b> (Q); it recharges every ${settings.freezeCooldownMs / 1000} s. Hide in the <b>floor hatches</b> (E on a hatch, Tab for the next hatch, E to climb out). <b>Blackout</b> shrinks the crew's vision; <b>Overheat</b> makes the crew rush to the Server Room. <b>Doors</b> shuts one room's doors for 10 s (its own cooldown), trapping or blocking whoever is near.</p>
-  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two crew stand on both Server Room panels at the same time. Overheat not fixed in time = imposters win.</p>
+  <p><b>Fixing sabotage.</b> Blackout: stand at the breaker in the Pantry. Overheat: two players stand on both Server Room panels at the same time. Imposters can fix too, so helping fix proves nothing. Overheat not fixed in time = imposters win.</p>
   <p><b>Cameras.</b> Stand at the blue ring at the Reception desk and press Use to watch six cameras that cover the whole office; tap a feed to enlarge it. While someone watches, the cameras on the walls blink red and everyone sees a red CAMERAS ON warning.</p>
   <p><b>Meetings.</b> Found an ice block? Press <b>Report</b> (R). Suspicious? Go to the Arena table and press <b>Call meeting</b> (E): ${settings.meetings} per player each round, not in the first ${settings.meetingCooldownMs / 1000} s after a round or meeting starts, and not while the servers overheat. Talk for ${settings.discussionMs / 1000} s, then vote within ${VOTING_MS / 1000} s. Most votes is ejected. A tie or Skip ejects no one. Type in the chat box during the meeting; ghosts' messages only reach other ghosts.</p>
   <p><b>Info screens.</b> Stand at a blue ring and press Use. <b>Admin</b> (Operations table) shows how many people are in each room, without colours. <b>Vitals</b> (Debug Space wall) shows who is alive, frozen, ejected or disconnected. <b>Door log</b> (card reader by the Production door) lists the colours that walked through the four sensor doors.</p>
@@ -151,7 +151,7 @@ function sabotageAlert(view) {
   if (!s) return '';
   const text = s.kind === 'blackout'
     ? 'BLACKOUT: fix the breaker in the Pantry'
-    : 'SERVERS OVERHEATING: two crew stand on both Server Room panels';
+    : 'SERVERS OVERHEATING: two players stand on both Server Room panels';
   return `<div class="panel alert"><b>${text}</b><span class="timer">${secs(s.endsIn)}</span>
     ${s.fix > 0 ? `<div class="bar fix"><div style="width:${Math.round(s.fix * 100)}%"></div></div>` : ''}</div>`;
 }
