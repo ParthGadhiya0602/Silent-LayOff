@@ -65,7 +65,7 @@ function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
     <div class="title"><h1>SILENT LAYOFFS</h1><h2>The Corporate Survival Game</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
-    ${state.needsCode?.room || state.needsCode?.host ? `<input name="code" maxlength="24" placeholder="${state.needsCode.room ? 'Room code' : 'Host code (host only)'}" value="${esc(state.code ?? '')}" autocomplete="off">` : ''}
+    ${state.needsCode?.room || state.needsCode?.host ? `<input name="code" maxlength="24" placeholder="${state.needsCode.room ? 'Code' : 'Code (optional)'}" value="${esc(state.code ?? '')}" autocomplete="off">` : ''}
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
     ${HELP_LINK}
