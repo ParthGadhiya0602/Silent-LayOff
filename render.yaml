@@ -1,0 +1,11 @@
+# Render Blueprint: one free web service. Render sets PORT and RENDER_EXTERNAL_URL itself.
+services:
+  - type: web
+    name: silent-layoffs
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: ROOM_CODE   # players type this to join; set it in the Render dashboard
+        sync: false

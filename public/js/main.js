@@ -12,6 +12,7 @@ const state = {
   joinError: null,
   // Per-tab name first (several tabs on one laptop), then the last name used on this device.
   name: sessionStorage.getItem('ns-joined') ?? localStorage.getItem('ns-name') ?? '',
+  code: localStorage.getItem('ns-code') ?? '', // room code for a public link
   view: null,
   myVote: null,
   meetingKey: 0,
@@ -23,10 +24,11 @@ const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
 
 function join(name, auto = false) {
-  socket.emit('join', { name }, (r) => {
+  socket.emit('join', { name, code: state.code }, (r) => {
     if (r.ok || r.error === 'already-joined') {
       Object.assign(state, { joined: true, joinError: null, name });
       localStorage.setItem('ns-name', name);
+      if (state.code) localStorage.setItem('ns-code', state.code);
       // Bring back the character look this player picked last time.
       const look = JSON.parse(localStorage.getItem('ns-look') || '{}');
       for (const [key, value] of Object.entries(look)) socket.emit('look', { key, value });
@@ -47,6 +49,10 @@ function join(name, auto = false) {
 let serverBuild = null;
 socket.on('build', (b) => {
   serverBuild = b;
+});
+socket.on('needsCode', (needed) => {
+  state.needsCode = needed;
+  if (!state.joined) renderUI(state);
 });
 function checkBuild() {
   const stale = serverBuild !== BUILD;
@@ -288,8 +294,10 @@ ui.addEventListener('pointerdown', (e) => {
 });
 ui.addEventListener('submit', (e) => {
   e.preventDefault();
-  const name = new FormData(e.target).get('name')?.toString().trim() ?? '';
+  const form = new FormData(e.target);
+  const name = form.get('name')?.toString().trim() ?? '';
   state.name = name;
+  state.code = form.get('code')?.toString().trim() ?? state.code;
   join(name);
 });
 

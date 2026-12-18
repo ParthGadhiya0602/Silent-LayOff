@@ -41,6 +41,11 @@ export function resolveStatic(urlPath) {
   return file.startsWith(base + path.sep) ? file : null;
 }
 
+// The link players share. Render and Fly.io set these for us; PUBLIC_URL overrides both.
+const env = process.env;
+const PUBLIC_URL = env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || (env.FLY_APP_NAME ? `https://${env.FLY_APP_NAME}.fly.dev` : null);
+const ROOM_CODE = (env.ROOM_CODE ?? '').trim().toLowerCase();
+
 export function startServer(port = PORT) {
   const game = createGame();
   const lan = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
@@ -60,8 +65,13 @@ export function startServer(port = PORT) {
 
   io.on('connection', (socket) => {
     socket.emit('build', BUILD);
+    socket.emit('needsCode', !!ROOM_CODE);
     socket.on('join', (msg, ack) => {
-      const r = playerOf(socket) ? { ok: false, error: 'already-joined' } : addPlayer(game, msg?.name, socket.id, Date.now());
+      // On a public link, ROOM_CODE keeps strangers out: players must type it to join.
+      const codeOk = !ROOM_CODE || String(msg?.code ?? '').trim().toLowerCase() === ROOM_CODE;
+      const r = playerOf(socket) ? { ok: false, error: 'already-joined' }
+        : !codeOk ? { ok: false, error: 'code-wrong' }
+        : addPlayer(game, msg?.name, socket.id, Date.now());
       if (typeof ack === 'function') ack(r);
     });
     const act = (event, fn) => socket.on(event, (msg) => {
@@ -105,7 +115,7 @@ export function startServer(port = PORT) {
   }, 1000 / TICK_HZ);
 
   let joinUrl = null;
-  server.on('listening', () => { joinUrl = lan ? `${lan.address}:${server.address().port}` : null; });
+  server.on('listening', () => { joinUrl = PUBLIC_URL ?? (lan ? `http://${lan.address}:${server.address().port}` : null); });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, () => {
@@ -125,6 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
   const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
+  if (PUBLIC_URL) console.log(`Silent Layoffs is running. Players open: ${PUBLIC_URL}`);
   console.log('Silent Layoffs is running. Teammates on the same wifi can open:');
   for (const a of ips) console.log(`  http://${a.address}:${port}`);
   console.log(`  (this laptop: http://localhost:${port})`);

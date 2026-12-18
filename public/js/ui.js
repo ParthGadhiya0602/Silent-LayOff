@@ -16,7 +16,8 @@ const swatch = (color) => `<span class="swatch" style="background:${esc(color)}"
 const ERRORS = {
   'name-invalid': 'Use 1–12 characters.',
   'name-taken': 'Someone is already playing with that name.',
-  'room-full': 'The office is full (10 players).',
+  'room-full': `The office is full (${MAX_PLAYERS} players).`,
+  'code-wrong': 'Wrong room code. Ask the host for it.',
   'already-joined': 'Already joined.',
   'name-reserved': 'That name is reserved. Pick another.',
 };
@@ -64,6 +65,7 @@ function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
     <div class="title"><h1>SILENT LAYOFFS</h1><h2>The Corporate Survival Game</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
+    ${state.needsCode ? `<input name="code" maxlength="24" placeholder="Room code" value="${esc(state.code ?? '')}" autocomplete="off">` : ''}
     <button type="submit">Join</button>
     <div class="error">${esc(ERRORS[state.joinError] ?? state.joinError ?? '')}</div>
     ${HELP_LINK}
@@ -114,7 +116,7 @@ function lobby(view, state) {
   return `<div class="panel lobby">
     <h1>SILENT LAYOFFS</h1>
     ${HELP_LINK}
-    <div class="muted">Join on the same wifi: <b>http://${esc(view.joinUrl ?? location.host)}</b></div>
+    <div class="muted">Invite link: <b>${esc(view.joinUrl ?? location.origin)}</b></div>
     <h2 style="margin-top:12px">Players ${connected.length}/${MAX_PLAYERS}</h2>
     <ul>${connected.map((p) => `<li>${swatch(p.color)} ${esc(p.name)}${p.id === view.hostId ? ' <span class="muted">(host)</span>' : ''}${p.id === view.you.id ? ' <span class="muted">(you)</span>' : ''}</li>`).join('')}</ul>
     <button class="settingsbtn" data-action="customise">Customise your character</button>

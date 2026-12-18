@@ -1,0 +1,15 @@
+# Fly.io settings. Keep exactly ONE machine: the game lives in the server's memory,
+# so two machines would split players into two separate games. Deploy with: fly deploy --ha=false
+app = "silent-layoffs"
+primary_region = "lhr"
+
+[http_service]
+  internal_port = 3100
+  force_https = true
+  auto_stop_machines = "stop"   # sleeps when nobody is connected
+  auto_start_machines = true    # wakes in a few seconds when someone opens the link
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
