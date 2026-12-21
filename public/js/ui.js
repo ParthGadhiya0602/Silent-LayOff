@@ -67,8 +67,10 @@ export function abilities(view) {
 export function roomList(state) {
   return (state.rooms ?? []).map((r) => `<button type="button" class="room ${r.id === state.room ? 'on' : ''}" data-action="pickRoom" data-arg="${r.id}">
       <b>${esc(r.name)}</b><span>${r.players} player${r.players === 1 ? '' : 's'}</span>
-      <span class="${r.started ? 'busy' : 'open'}">${r.started ? 'Game on: join to watch' : 'Waiting to start'}</span></button>`).join('');
+      <span class="${r.started ? 'busy' : 'open'}">${r.started ? 'Game on: join to watch' : r.hasHost ? 'Waiting to start' : 'No host yet: a host must join to start'}</span></button>`).join('');
 }
+
+const FS_OK = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
 
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
@@ -122,7 +124,9 @@ function lobby(view, state) {
   const start = isHost
     ? `<button data-action="start" ${connected.length < MIN_PLAYERS ? 'disabled' : ''}>Start</button>
        ${connected.length < MIN_PLAYERS ? `<div class="muted">Need ${MIN_PLAYERS}+ players</div>` : ''}`
-    : `<div class="muted">Waiting for ${esc(host?.name ?? 'the host')} to start…</div>`;
+    : host?.connected
+      ? `<div class="muted">Waiting for ${esc(host.name)} to start…</div>`
+      : '<div class="nohost">A host is needed to start the game. Waiting for the host to join…</div>';
   return `<div class="panel lobby">
     <h1>SILENT LAYOFFS</h1>
     <div class="floor">${esc(view.room ?? '')} <button class="small" data-action="leave">Change floor</button></div>
@@ -456,7 +460,9 @@ export function renderUI(state) {
       const confirming = performance.now() < state.confirmEndUntil;
       html += `<button class="endgame ${confirming ? 'confirm' : ''}" data-action="endGame">${confirming ? 'Tap again to end' : 'End game'}</button>`;
     }
-    html += '<div class="panel portrait">Rotate your phone for the best view</div>';
+    // Phones only: browsers without the Fullscreen API (iPhone) get "Add to Home Screen" instead.
+    if (FS_OK) html += `<button class="fullscreen" data-fs>${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>`;
+    html += `<div class="panel portrait">Rotate your phone sideways${FS_OK ? ', or tap Full screen' : ''}</div>`;
   }
   if (html === lastHtml) return;
   lastHtml = html;

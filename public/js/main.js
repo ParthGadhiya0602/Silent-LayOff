@@ -324,8 +324,22 @@ ui.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   actions[b.dataset.action]?.(b.dataset.arg);
 });
+// Full screen needs a click (a touch pointerdown doesn't count as a user gesture).
+// Landscape lock only works in full screen, and only on Android; others ignore it.
+async function enterFullscreen() {
+  await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  await screen.orientation?.lock?.('landscape');
+}
+ui.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-fs]')) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else enterFullscreen().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => renderUI(state));
 ui.addEventListener('submit', (e) => {
   e.preventDefault();
+  // Phones go full screen and sideways on Join.
+  if (document.fullscreenEnabled && !document.fullscreenElement && matchMedia('(pointer: coarse)').matches) enterFullscreen().catch(() => {});
   const form = new FormData(e.target);
   const name = form.get('name')?.toString().trim() ?? '';
   state.name = name;
