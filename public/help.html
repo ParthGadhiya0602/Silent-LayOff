@@ -69,21 +69,51 @@
         <h3>Laptop</h3>
         <div class="keys">
           <div><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> or arrows: walk</div>
-          <div><span class="k">E</span> Use: task, cameras, screens, stand-up, hatch</div>
+          <div><span class="k">E</span> or <span class="k">Space</span> Use: task, cameras, screens, stand-up, hatch</div>
           <div><span class="k">R</span> Report a muted colleague</div>
           <div><span class="k">Q</span> Mute (quitters only)</div>
           <div><span class="k">M</span> Office map</div>
           <div><span class="k">Tab</span> Next hatch (in a tunnel)</div>
         </div>
+        <p class="muted">You can also click the round buttons. Each one shows its key in the corner.</p>
       </section>
       <section class="card">
         <h3>Phone</h3>
         <svg viewBox="0 0 260 130"><rect x="5" y="5" width="250" height="120" rx="14" fill="#141833" stroke="#39407a" stroke-width="3"/>
-          <circle cx="60" cy="80" r="28" fill="#ffffff15" stroke="#ffffff55" stroke-width="2"/><circle cx="72" cy="72" r="11" fill="#ffffff66"/>
-          <text x="60" y="30" class="lbl">drag to walk</text>
-          <rect x="170" y="62" width="70" height="22" fill="#232a5c" stroke="#39407a" stroke-width="2"/><text x="205" y="77" class="btn">REPORT</text>
-          <rect x="170" y="90" width="70" height="22" fill="#232a5c" stroke="#39407a" stroke-width="2"/><text x="205" y="105" class="btn">USE</text></svg>
-        <p>Drag anywhere on the left of the screen to walk. Tap the buttons bottom-right. Turn the phone sideways. Joining goes full screen on most phones, and the <strong>full screen</strong> button (four corners) in the round buttons top-right switches it on or off. Tap <strong>Tasks</strong> to fold your task list away.</p>
+          <rect x="16" y="14" width="60" height="9" rx="3" fill="#232a5c" stroke="#39407a"/><rect x="16" y="27" width="44" height="22" rx="3" fill="#232a5c" stroke="#39407a"/>
+          <g fill="#232a5c" stroke="#39407a" stroke-width="2"><circle cx="178" cy="20" r="7"/><circle cx="196" cy="20" r="7"/><circle cx="214" cy="20" r="7"/><circle cx="232" cy="20" r="7"/></g>
+          <circle cx="60" cy="88" r="24" fill="#ffffff15" stroke="#ffffff55" stroke-width="2"/><circle cx="70" cy="80" r="10" fill="#ffffff66"/>
+          <text x="60" y="60" class="lbl">drag to walk</text>
+          <circle cx="160" cy="98" r="15" fill="#232a5c" stroke="#ff4a5a" stroke-width="2"/><text x="160" y="101" class="btn sm">MUTE</text>
+          <circle cx="196" cy="98" r="15" fill="#232a5c" stroke="#ffd34a" stroke-width="2"/><text x="196" y="101" class="btn sm">REPORT</text>
+          <circle cx="232" cy="98" r="15" fill="#232a5c" stroke="#39407a" stroke-width="2"/><text x="232" y="101" class="btn sm">USE</text>
+          </svg>
+        <p>Turn the phone sideways. Drag anywhere on the left of the screen to walk. Tap the round buttons bottom-right. Your task list sits top-left: tap <strong>Tasks</strong> to fold it away. Joining goes full screen on most phones.</p>
+      </section>
+    </div>
+
+    <h3 class="sub">The round buttons</h3>
+    <div class="grid two">
+      <section class="card">
+        <h3>Bottom-right: actions</h3>
+        <div class="icons">
+          <div><span class="ico" data-icon="use"></span><span><b>Use</b> <span class="k">E</span> Lights up when something is in reach. Its label says what it will do: Task, Report, Cameras, Admin, Vitals, Door log, Call stand-up, Hatch or Climb out.</span></div>
+          <div><span class="ico y" data-icon="report"></span><span><b>Report</b> <span class="k">R</span> Lights up next to an ice block.</span></div>
+          <div><span class="ico r" data-icon="mute"></span><span><b>Mute</b> <span class="k">Q</span> Quitters only. Shows the seconds left while it recharges.</span></div>
+          <div><span class="ico r" data-icon="wifi"></span><span class="ico r" data-icon="crunch"></span><span class="ico r" data-icon="badge"></span><span><b>Sabotage</b> Quitters only, the small row above: Wi-Fi down, Deadline crunch, Revoke badges (then pick a room).</span></div>
+        </div>
+        <p class="muted">A grey button means you can't use it right now.</p>
+      </section>
+      <section class="card">
+        <h3>Top-right: tools</h3>
+        <div class="icons">
+          <div><span class="ico" data-icon="help"></span><span><b>How to play</b> Opens this page in a new tab.</span></div>
+          <div><span class="ico" data-icon="map"></span><span><b>Map</b> <span class="k">M</span> The office map.</span></div>
+          <div><span class="ico" data-icon="full"></span><span><b>Full screen</b> Switch full screen on or off.</span></div>
+          <div><span class="ico" data-icon="soundOn"></span><span><b>Sound</b> Turn the sound on or off.</span></div>
+          <div><span class="ico" data-icon="end"></span><span><b>End game</b> Host only. Tap twice to stop the game for everyone.</span></div>
+        </div>
+        <p class="muted">Bottom-left shows your <b>fps</b> and <b>ping</b>. They turn red when the game is slow (below 40 fps or above 150 ms).</p>
       </section>
     </div>
 
@@ -140,7 +170,7 @@
           <path d="M60 50 Q 90 20 120 50 M140 50 Q 170 20 200 50" fill="none" stroke="#ff4a5a" stroke-width="3" stroke-dasharray="6 4"/>
           <text x="130" y="104" class="lbl">same tunnel network</text></svg>
         <h3>Floor hatches</h3>
-        <ul><li>Press <b>E</b> on a hatch to drop in, <b>Tab</b> to move to the next one, <b>E</b> to climb out.</li>
+        <ul><li>Press <b>Use</b> (E) on a hatch to drop in, <b>Next hatch</b> (Tab) to move, <b>Climb out</b> (E) to leave.</li>
           <li>Three networks: west, middle and east. A hatch lid flaps when someone uses it.</li></ul>
       </section>
       <section class="card sab">
@@ -234,7 +264,7 @@
     <h2>Good to know</h2>
     <section class="card wide"><ul>
       <li><b>Floors:</b> the join screen shows how many players are on each floor and whether its game has started. Each floor has its own host. In the Break Room, <b>Change floor</b> takes you back to the list.</li>
-      <li><b>Joined late?</b> You watch the current game as a spectator and play in the next one.</li>
+      <li><b>Joined late?</b> You watch the current game as a spectator and play in the next one. Tap, click or press Tab to switch who you watch.</li>
       <li><b>Dropped out or reloaded?</b> Open the link again with the same name. You go straight back into your game.</li>
       <li><b>On a phone?</b> Turn it sideways. On iPhone, tap Share, then <strong>Add to Home Screen</strong>, and open the game from there to play full screen.</li>
       <li><b>After each game</b> everyone returns to the Break Room for the next one.</li>

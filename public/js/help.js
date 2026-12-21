@@ -1,5 +1,6 @@
 // The How to play page: fills in the default numbers and draws the office from the real map data.
 import { MAP } from '/shared/map.js';
+import { ICON } from './icons.js';
 import { DEFAULT_SETTINGS as S, VOTING_MS, DOOR_LOCK_MS, OVERHEAT_MS, BLACKOUT_MS, FIX_HOLD_MS, MAX_PLAYERS } from '/shared/constants.js';
 
 const values = {
@@ -26,3 +27,6 @@ svg.innerHTML = [
   ...[MAP.cctvDesk, ...Object.values(MAP.devices)].map((p) => dot(p, '#4aa3ff', 0.85)),
   ...Object.values(MAP.panels).map((p) => dot(p, '#ff3344', 0.85)),
 ].join('');
+
+// The round-button icons, the same drawings the game uses.
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICON[el.dataset.icon];

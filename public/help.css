@@ -48,3 +48,11 @@ h3 small { color: var(--muted); font-weight: normal; font-size: 12px; margin-lef
 .legend .y { background: #ffd34a; border-radius: 50%; } .legend .b { background: #4aa3ff; border-radius: 50%; } .legend .r { background: #ff3344; border-radius: 50%; }
 .legend .h { background: #6b7090; } .legend .t { background: #c9c4b8; }
 .foot { text-align: center; color: var(--muted); margin-top: 30px; }
+.btn.sm { font-size: 7px; }
+h3.sub { margin: 18px 0 8px; color: var(--muted); }
+.icons { display: grid; gap: 10px; }
+.icons > div { display: flex; align-items: flex-start; gap: 6px; }
+.icons > div > span:last-child { padding-top: 6px; }
+.ico { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: #232a5c; border: 2px solid var(--line); color: var(--text); }
+.ico.y { border-color: #ffd34a; color: var(--text); } .ico.r { border-color: var(--sab); color: var(--text); }
+.card .ico svg { width: 20px; height: 20px; background: none; border: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
