@@ -626,6 +626,18 @@ export function initRenderer(canvas) {
     return snaps.at(-1)?.pos.get(id);
   }
 
+  // Others chase their interpolated spot at no more than twice walking speed: a burst of late updates
+  // then plays as a short quick walk instead of a jump. Far off (stand-up teleport, first sighting) snaps.
+  function follow(c, to, speed, dt) {
+    const s = (c.shown ??= { x: to.x, y: to.y });
+    const d = Math.hypot(to.x - s.x, to.y - s.y);
+    const max = speed * 2 * dt;
+    const k = d > 4 || d <= max ? 1 : max / d;
+    s.x += (to.x - s.x) * k;
+    s.y += (to.y - s.y) * k;
+    return s;
+  }
+
   const show = (el, on) => {
     const d = on ? '' : 'none';
     if (el.style.display !== d) el.style.display = d;
@@ -767,7 +779,7 @@ export function initRenderer(canvas) {
       for (const p of roundPlayers()) {
         const c = charFor(p);
         live.add(p.id);
-        const pos = p.id === you.id && local && inRound ? local : interpolated(p.id, now) ?? p;
+        const pos = p.id === you.id && local && inRound ? local : follow(c, interpolated(p.id, now) ?? p, p.alive ? PLAYER_SPEED : GHOST_SPEED, dt);
         const partnerInTunnel = p.inTunnel && you.role === 'saboteur' && p.id !== you.id;
         const visible = (!p.inTunnel || partnerInTunnel) && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
         c.group.visible = visible;
