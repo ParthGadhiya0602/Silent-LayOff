@@ -11,7 +11,11 @@ const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something 
 const VIEW_H = 15; // world units visible top to bottom: close in, so players are big on screen
 const CAM_OFFSET = new THREE.Vector3(CAM.x, CAM.y, CAM.z);
 const WALL_H = 1.6;
-const INTERP_MS = 200; // others are drawn this far in the past, so a late or bunched update on a phone network doesn't make them jump
+// Others are drawn this far in the past, so a late or bunched update doesn't make them jump. The delay grows
+// on a connection that keeps delivering late (a lost packet holds up everything behind it) and shrinks back slowly.
+const INTERP_MIN_MS = 200;
+const INTERP_MAX_MS = 800;
+const EXTRAPOLATE_MS = 200; // past the newest update, keep others walking this long before they stop
 
 const FLOORS = {
   operations: '#4c5848', reception: '#4a4560', debug: '#3f5560', server: '#272a33', production: '#2f3d55',
@@ -576,6 +580,8 @@ export function initRenderer(canvas) {
   let spectateIdx = 0;
   let lastFrame = performance.now();
   let clockOffset = null; // local time minus server time on the fastest recent update
+  let lateMs = 0; // how late updates have arrived lately: the worst one, fading out over a few seconds
+  let interpMs = INTERP_MIN_MS; // the delay in use, easing toward what lateMs asks for
 
   function charFor(p) {
     let c = chars.get(p.id);
@@ -595,7 +601,17 @@ export function initRenderer(canvas) {
   }
 
   function interpolated(id, now) {
-    const t = now - INTERP_MS;
+    const t = now - interpMs;
+    const last = snaps.at(-1);
+    if (last && t > last.t && snaps.length > 1) {
+      // Nothing newer yet: continue along the last step for a moment instead of freezing.
+      const prev = snaps.at(-2);
+      const pa = prev.pos.get(id);
+      const pb = last.pos.get(id);
+      if (!pa || !pb || Math.hypot(pb.x - pa.x, pb.y - pa.y) > 1) return pb; // a teleport (stand-up), not a step
+      const k = Math.min(t - last.t, EXTRAPOLATE_MS) / Math.max(1, last.t - prev.t);
+      return { x: pb.x + (pb.x - pa.x) * k, y: pb.y + (pb.y - pa.y) * k };
+    }
     for (let i = snaps.length - 1; i > 0; i--) {
       const a = snaps[i - 1];
       const b = snaps[i];
@@ -628,9 +644,10 @@ export function initRenderer(canvas) {
         clockOffset = clockOffset === null || d < clockOffset ? d : clockOffset + (d - clockOffset) * 0.02;
       }
       const t = Number.isFinite(v.t) ? v.t + clockOffset : now;
+      lateMs = Math.max(now - t, lateMs * 0.99); // 20 updates a second: halves in about 3.5 s
       if (snaps.length && t <= snaps.at(-1).t) snaps.length = 0; // the server restarted: its clock went back
       snaps.push({ t, pos: new Map(v.players.map((p) => [p.id, { x: p.x, y: p.y }])) });
-      while (snaps.length > 12) snaps.shift();
+      while (snaps.length > 40) snaps.shift(); // 2 s, enough for the longest delay
       const me = v.you && v.players.find((p) => p.id === v.you.id);
       if (!me) return;
       // Own player: predicted locally; snap on big errors and whenever the server teleports us (meetings).
@@ -669,6 +686,9 @@ export function initRenderer(canvas) {
     frame(now) {
       const dt = Math.min(0.1, (now - lastFrame) / 1000);
       lastFrame = now;
+      // Grow the delay fast (others briefly slow down), shrink it slowly (they briefly speed up).
+      const want = Math.min(INTERP_MAX_MS, Math.max(INTERP_MIN_MS, 100 + lateMs));
+      interpMs += Math.max(-dt * 100, Math.min(dt * 500, want - interpMs));
       office.animate(now, view);
       if (!view?.you) {
         renderer.render(scene, camera);

@@ -109,10 +109,14 @@ function playCues(prev, view) {
 // Frame rate and round trip, bottom-left during a game, so players can tell slow drawing (low fps)
 // from a slow network (high ping). Turns red when either is bad.
 const stats = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'stats', hidden: true }));
-const perf = { frames: 0, ping: null };
+// Ping is the middle of the last five round trips: one lost packet shouldn't paint the readout red.
+const perf = { frames: 0, ping: null, pings: [] };
 setInterval(() => {
   const sentAt = performance.now();
-  socket.emit('rtt', () => { perf.ping = Math.round(performance.now() - sentAt); });
+  socket.emit('rtt', () => {
+    perf.pings = [...perf.pings.slice(-4), performance.now() - sentAt];
+    perf.ping = Math.round([...perf.pings].sort((a, b) => a - b)[perf.pings.length >> 1]);
+  });
   stats.hidden = !state.joined;
   stats.textContent = `${perf.frames} fps · ${perf.ping ?? '?'} ms`;
   stats.classList.toggle('bad', perf.frames < 40 || perf.ping > 150);
