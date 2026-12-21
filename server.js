@@ -92,6 +92,7 @@ export function startServer(port = PORT) {
       if (typeof ack === 'function') ack(r);
     });
     // Back to the floor picker (lobby only, so a game in progress is never left a player short).
+    socket.on('rtt', (ack) => typeof ack === 'function' && ack()); // round-trip timer for the ?debug readout
     socket.on('leave', () => {
       const game = socket.data.room?.game;
       if (!game || game.phase !== 'lobby') return;

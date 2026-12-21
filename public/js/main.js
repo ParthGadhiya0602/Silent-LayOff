@@ -106,7 +106,28 @@ function playCues(prev, view) {
   if (!!view.you.inTunnel !== !!prev.you?.inTunnel || (view.you.inTunnel && view.you.inTunnel !== prev.you.inTunnel)) sfx.hatch();
 }
 
+// ?debug in the address: frame rate, round trip and the longest gap between server updates,
+// to tell slow drawing (low fps) from a slow or jittery network (high ping or gap).
+const debug = new URLSearchParams(location.search).has('debug')
+  ? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'debug' }))
+  : null;
+const perf = { frames: 0, gap: 0, lastState: 0, ping: null };
+if (debug) {
+  setInterval(() => {
+    const sentAt = performance.now();
+    socket.emit('rtt', () => { perf.ping = Math.round(performance.now() - sentAt); });
+    debug.textContent = `fps ${perf.frames} · ping ${perf.ping ?? '?'} ms · worst update gap ${Math.round(perf.gap)} ms`;
+    perf.frames = 0;
+    perf.gap = 0;
+  }, 1000);
+}
+
 socket.on('state', (view) => {
+  if (debug) {
+    const t = performance.now();
+    if (perf.lastState) perf.gap = Math.max(perf.gap, t - perf.lastState);
+    perf.lastState = t;
+  }
   if (!state.view) checkBuild();
   const prev = state.view;
   playCues(prev, view);
@@ -380,6 +401,7 @@ let walking = false;
 let sent = { x: NaN, y: NaN, at: 0 };
 function frame(now) {
   renderer.frame(now);
+  perf.frames += 1;
   // Report our position at most 20 times a second, and only when it changed (the last one lands once we stop).
   const pos = renderer.ownPos();
   if (pos && (pos.x !== sent.x || pos.y !== sent.y) && now - sent.at >= 50) {

@@ -358,3 +358,6 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
   .splash-title { font-size: 40px; }
   .splash-sub { font-size: 14px; }
 }
+
+/* ?debug readout */
+.debug { position: fixed; left: 8px; bottom: 8px; z-index: 60; pointer-events: none; padding: 4px 8px; background: #000c; color: #7f7; font: 12px monospace; }
