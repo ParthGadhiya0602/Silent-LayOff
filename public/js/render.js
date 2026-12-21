@@ -329,11 +329,12 @@ function makeCharacter(color, look = DEFAULT_LOOK) {
   const { skin, hair: style, hairColor: hc, hat, extra } = { ...DEFAULT_LOOK, ...look };
   const group = new THREE.Group();
   const mats = new Map();
-  const mat = (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial({ color: c, transparent: true })).get(c);
+  // Opaque until faded (ghost, disconnected, partner in a tunnel): transparent meshes are sorted and drawn back to front.
+  const mat = (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial({ color: c })).get(c);
+  // No shadow casting: the blob under the feet is the character's shadow, and 20 parts per player in the shadow pass is what slowed phones down.
   const part = (parent, w, h, d, x, y, z, c) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
     m.position.set(x, y, z);
-    m.castShadow = true;
     parent.add(m);
   };
   const pivot = (x, y) => {
@@ -434,7 +435,7 @@ function makeIceBlock(color, look) {
 
 export function initRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // sharp on phones without rendering 9× the pixels
+  renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)); // phones: 1.5 keeps it sharp at about half the pixels of 2
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -588,7 +589,7 @@ export function initRenderer(canvas) {
       scene.add(c.group);
       chars.set(p.id, c);
     }
-    c.tag.textContent = p.name;
+    if (c.tag.textContent !== p.name) c.tag.textContent = p.name; // writing it every frame re-lays out the page
     return c;
   }
 
@@ -608,6 +609,10 @@ export function initRenderer(canvas) {
     return snaps.at(-1)?.pos.get(id);
   }
 
+  const show = (el, on) => {
+    const d = on ? '' : 'none';
+    if (el.style.display !== d) el.style.display = d;
+  };
   const roundPlayers = () => (view ? view.players.filter((p) => p.inRound) : []);
 
   return {
@@ -713,13 +718,11 @@ export function initRenderer(canvas) {
         }
         return null;
       };
-      const place = (el, v) => {
+      // Moved with transform, not left/top, so the browser doesn't re-lay out the page for every tag every frame.
+      const place = (el, v, shift = '') => {
         const at = screenAt(v);
-        el.style.display = at ? '' : 'none';
-        if (at) {
-          el.style.left = `${at.x}px`;
-          el.style.top = `${at.y}px`;
-        }
+        show(el, !!at);
+        if (at) el.style.transform = `translate(${at.x}px, ${at.y}px)${shift}`;
       };
       roomLayer.classList.toggle('small', !!cctv && zoomFeed === null);
       tags.classList.toggle('small', !!cctv && zoomFeed === null);
@@ -733,7 +736,7 @@ export function initRenderer(canvas) {
         const partnerInTunnel = p.inTunnel && you.role === 'saboteur' && p.id !== you.id;
         const visible = (!p.inTunnel || partnerInTunnel) && seen(pos.x, pos.y) && (p.alive || !hideGhosts);
         c.group.visible = visible;
-        c.tag.style.display = visible ? '' : 'none';
+        show(c.tag, visible);
         if (!visible) continue;
         const prev = c.group.position;
         const dx = pos.x - prev.x;
@@ -746,8 +749,18 @@ export function initRenderer(canvas) {
         c.halo.visible = !p.alive;
         const bob = walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
         c.group.position.set(pos.x, (p.alive ? 0 : 0.3 + Math.sin(now / 300) * 0.1) + bob, pos.y);
-        for (const m of c.mats) m.opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.45;
-        place(c.tag, new THREE.Vector3(pos.x, 2.2, pos.y));
+        const opacity = partnerInTunnel ? 0.3 : p.alive ? (p.connected ? 1 : 0.6) : 0.45;
+        if (c.opacity !== opacity) {
+          c.opacity = opacity;
+          for (const m of c.mats) {
+            m.opacity = opacity;
+            if (m.transparent !== opacity < 1) {
+              m.transparent = opacity < 1;
+              m.needsUpdate = true;
+            }
+          }
+        }
+        place(c.tag, new THREE.Vector3(pos.x, 2.2, pos.y), ' translate(-50%, -100%)');
       }
       for (const [id, c] of chars) {
         if (live.has(id)) continue;

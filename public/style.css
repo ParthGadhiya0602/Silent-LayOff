@@ -13,7 +13,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
-.roomtag { position: absolute; font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
+.roomtag { position: absolute; left: 0; top: 0; font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
 #roomtags.small .roomtag { font-size: 10px; letter-spacing: 1px; padding: 2px 5px; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui .panel, #ui button, #ui input, #ui .clickable { pointer-events: auto; }
@@ -124,7 +124,7 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 
 /* Player names: readable over anything, in the normal view and on camera. */
 #tags.small .nametag { font-size: 11px; padding: 0 4px; }
-.nametag { position: absolute; transform: translate(-50%, -100%); font: bold 14px var(--font); color: #fff; background: #000a; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.nametag { position: absolute; left: 0; top: 0; font: bold 14px var(--font); color: #fff; background: #000a; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
 
 /* Office map */
 /* How to play opens /help.html in a new tab; styled like a button. */
