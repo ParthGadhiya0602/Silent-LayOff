@@ -55,12 +55,48 @@ export function setInput(game, playerId, dir) {
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const solidsOf = (game) => (game.doorLocks?.length ? [...SOLIDS, ...game.doorLocks.flatMap((l) => l.doors)] : SOLIDS);
+
+// The browser walks its own player and reports where it got to, so a jittery phone connection can't
+// pull it back. The server still owns the rules: the move must be walkable (walls and locked doors
+// stop it) and no faster than walking speed, with up to 1 s of saved-up distance for packets that
+// arrive bunched together after a stall.
+export function setPosition(game, playerId, pos, now) {
+  const p = game.players.get(playerId);
+  if (!p || !p.inRound || !p.connected || p.inTunnel || now < (p.stunnedUntil ?? 0)) return false;
+  if ((game.phase !== 'lobby' && game.phase !== 'play') || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return false;
+  const speed = (p.alive ? PLAYER_SPEED : GHOST_SPEED) * 1.2;
+  p.moveBudget = Math.min(speed, (p.moveBudget ?? 0) + (speed * Math.max(0, now - (p.movedAt ?? now - 1000))) / 1000);
+  p.movedAt = now;
+  let dx = pos.x - p.x;
+  let dy = pos.y - p.y;
+  const d = Math.hypot(dx, dy);
+  if (d > p.moveBudget) {
+    dx *= p.moveBudget / d;
+    dy *= p.moveBudget / d;
+  }
+  p.moveBudget = Math.max(0, p.moveBudget - d);
+  if (!p.alive) { // lurkers pass through walls
+    p.x = clamp(p.x + dx, PLAYER_RADIUS, MAP.width - PLAYER_RADIUS);
+    p.y = clamp(p.y + dy, PLAYER_RADIUS, MAP.height - PLAYER_RADIUS);
+    return true;
+  }
+  // The browser took many small steps; try both axis orders and keep whichever lands closer to it.
+  const solids = solidsOf(game);
+  const a = moveWithWalls(p.x, p.y, dx, dy, PLAYER_RADIUS, solids);
+  const yFirst = moveWithWalls(p.x, p.y, 0, dy, PLAYER_RADIUS, solids);
+  const b = moveWithWalls(yFirst.x, yFirst.y, dx, 0, PLAYER_RADIUS, solids);
+  const n = Math.hypot(a.x - pos.x, a.y - pos.y) <= Math.hypot(b.x - pos.x, b.y - pos.y) ? a : b;
+  p.x = n.x;
+  p.y = n.y;
+  return true;
+}
 
 export function tick(game, now, dtMs) {
   if (game.phase === 'lobby' || game.phase === 'play') {
     const dt = dtMs / 1000;
     game.doorLocks = (game.doorLocks ?? []).filter((l) => l.until > now);
-    const solids = game.doorLocks.length ? [...SOLIDS, ...game.doorLocks.flatMap((l) => l.doors)] : SOLIDS;
+    const solids = solidsOf(game);
     for (const p of all(game)) {
       if (!p.inRound || !p.connected || p.inTunnel || now < (p.stunnedUntil ?? 0) || (p.dir.x === 0 && p.dir.y === 0)) continue;
       if (p.alive) {

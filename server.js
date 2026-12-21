@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from 'socket.io';
 import { PORT, TICK_HZ } from './shared/constants.js';
 import { createGame, addPlayer, removeSocket, setColor, setLook, setSettings } from './game/state.js';
-import { startRound, setInput, tick, tryFreeze, hostEndGame } from './game/round.js';
+import { startRound, setInput, setPosition, tick, tryFreeze, hostEndGame } from './game/round.js';
 import { tryReport, tryCallMeeting, castVote, readyToVote, sendChat } from './game/meeting.js';
 import { viewFor } from './game/view.js';
 import { BUILD } from './shared/build.js';
@@ -113,6 +113,7 @@ export function startServer(port = PORT) {
     act('start', (game, id, _msg, now) => startRound(game, id, now));
     act('endGame', (game, id, _msg, now) => hostEndGame(game, id, now));
     act('input', (game, id, msg) => setInput(game, id, msg));
+    act('pos', (game, id, msg, now) => setPosition(game, id, msg, now));
     act('freeze', (game, id, _msg, now) => tryFreeze(game, id, now));
     act('report', (game, id, _msg, now) => tryReport(game, id, now));
     act('meeting', (game, id, _msg, now) => tryCallMeeting(game, id, now));
@@ -137,7 +138,7 @@ export function startServer(port = PORT) {
     for (const { game, name } of rooms) {
       tick(game, now, now - last);
       for (const p of game.players.values()) {
-        if (p.connected) io.to(p.socketId).emit('state', { ...viewFor(game, p.id, now), joinUrl, room: name });
+        if (p.connected) io.to(p.socketId).emit('state', { ...viewFor(game, p.id, now), joinUrl, room: name, t: now });
       }
     }
     last = now;

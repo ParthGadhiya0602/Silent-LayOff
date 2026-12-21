@@ -89,13 +89,13 @@ The client renders whichever screen matches `view.phase`.
 
 ### 6. Client prediction with reconciliation
 
-The client moves its own player at once, using the same `moveWithWalls` collision code as the server. That code lives in `shared/collision.js`. When the server's position arrives, `render.js` compares it with a short trail of recently predicted positions:
+The client moves its own player at once, using the same `moveWithWalls` collision code as the server. That code lives in `shared/collision.js`. The client reports where it walked to (`pos`, up to 20 times a second). The server's `setPosition` accepts the move only if it is walkable: walls and locked doors stop it, and it can be no faster than walking speed. This way a jittery phone connection can't drag the player back. When the server's position arrives, `render.js` compares it with a short trail of recently predicted positions:
 
 - A small difference is ignored. It is only latency.
 - A medium difference glides back to the server position.
 - A large difference snaps to it.
 
-Other players are interpolated between snapshots. This removes rubber-banding on high-latency links.
+Other players are drawn 200 ms in the past, interpolated between snapshots. Snapshots are placed by the server time they carry (`t`), not by when they arrived, so a stall followed by a burst plays back evenly instead of jumping.
 
 ### 7. Shared code, one source of truth
 

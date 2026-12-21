@@ -11,7 +11,7 @@ const IDLE_LIGHT = '#2a2a30'; // lights are dark grey until they have something 
 const VIEW_H = 15; // world units visible top to bottom: close in, so players are big on screen
 const CAM_OFFSET = new THREE.Vector3(CAM.x, CAM.y, CAM.z);
 const WALL_H = 1.6;
-const INTERP_MS = 100;
+const INTERP_MS = 200; // others are drawn this far in the past, so a late or bunched update on a phone network doesn't make them jump
 
 const FLOORS = {
   operations: '#4c5848', reception: '#4a4560', debug: '#3f5560', server: '#272a33', production: '#2f3d55',
@@ -575,6 +575,7 @@ export function initRenderer(canvas) {
   let localDir = { x: 0, y: 0 };
   let spectateIdx = 0;
   let lastFrame = performance.now();
+  let clockOffset = null; // local time minus server time on the fastest recent update
 
   function charFor(p) {
     let c = chars.get(p.id);
@@ -620,7 +621,15 @@ export function initRenderer(canvas) {
       const now = performance.now();
       const prevPhase = view?.phase;
       view = v;
-      snaps.push({ t: now, pos: new Map(v.players.map((p) => [p.id, { x: p.x, y: p.y }])) });
+      // Stamp each update with the server time it was made, not when it arrived: a stall followed by a burst
+      // then still plays back evenly instead of freezing and jumping.
+      if (Number.isFinite(v.t)) {
+        const d = now - v.t;
+        clockOffset = clockOffset === null || d < clockOffset ? d : clockOffset + (d - clockOffset) * 0.02;
+      }
+      const t = Number.isFinite(v.t) ? v.t + clockOffset : now;
+      if (snaps.length && t <= snaps.at(-1).t) snaps.length = 0; // the server restarted: its clock went back
+      snaps.push({ t, pos: new Map(v.players.map((p) => [p.id, { x: p.x, y: p.y }])) });
       while (snaps.length > 12) snaps.shift();
       const me = v.you && v.players.find((p) => p.id === v.you.id);
       if (!me) return;
@@ -644,6 +653,12 @@ export function initRenderer(canvas) {
     },
     setLocalDir(dir) {
       localDir = dir;
+    },
+    // Where we have walked our own player to, for reporting to the server; null when we don't control it.
+    ownPos() {
+      const me = view?.you && view.players.find((p) => p.id === view.you.id);
+      if (!local || !me?.inRound || view.you.spectator || view.you.inTunnel || (view.phase !== 'play' && view.phase !== 'lobby')) return null;
+      return local;
     },
     toggleFeed(i) {
       zoomFeed = zoomFeed === null ? i : null;

@@ -356,8 +356,7 @@ ui.addEventListener('submit', (e) => {
 initInput({
   onDir: (dir) => {
     walking = !!(dir.x || dir.y);
-    renderer.setLocalDir(dir);
-    send('input', dir);
+    renderer.setLocalDir(dir); // movement reaches the server as positions, sent from frame()
   },
   onAction: (name) => {
     const view = state.view;
@@ -378,8 +377,15 @@ addEventListener('touchend', (e) => {
 renderUI(state);
 let lastStep = 0;
 let walking = false;
+let sent = { x: NaN, y: NaN, at: 0 };
 function frame(now) {
   renderer.frame(now);
+  // Report our position at most 20 times a second, and only when it changed (the last one lands once we stop).
+  const pos = renderer.ownPos();
+  if (pos && (pos.x !== sent.x || pos.y !== sent.y) && now - sent.at >= 50) {
+    sent = { x: pos.x, y: pos.y, at: now };
+    send('pos', { x: pos.x, y: pos.y });
+  }
   if (state.task?.holdStart) {
     if (now - state.task.holdStart >= 3000) finishTask();
     else renderUI(state);
