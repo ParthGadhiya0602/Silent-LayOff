@@ -68,7 +68,10 @@ export function startServer(port = PORT) {
       res.writeHead(404).end('Not found');
     }
   });
-  const io = new Server(server);
+  // Compress socket messages: each player gets a ~2.4 KB update 20 times a second, and consecutive
+  // updates are nearly identical, so deflate (which remembers the last ones) shrinks them several times.
+  // Uncompressed, a weak phone connection fell behind and queued seconds of updates.
+  const io = new Server(server, { perMessageDeflate: { threshold: 256 } });
   // Three floors: separate games on the same map. A socket belongs to at most one floor (socket.data.room).
   const rooms = [1, 2, 3].map((n) => ({ id: `floor-${n}`, name: `Floor ${n}`, game: createGame() }));
   const playerOf = (socket, game) => [...game.players.values()].find((p) => p.socketId === socket.id && p.connected)?.id;

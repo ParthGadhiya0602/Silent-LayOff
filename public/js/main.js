@@ -398,7 +398,7 @@ function frame(now) {
   const pos = renderer.ownPos();
   if (pos && (pos.x !== sent.x || pos.y !== sent.y) && now - sent.at >= 50) {
     sent = { x: pos.x, y: pos.y, at: now };
-    send('pos', { x: pos.x, y: pos.y });
+    send('pos', { x: Math.round(pos.x * 100) / 100, y: Math.round(pos.y * 100) / 100 });
   }
   if (state.task?.holdStart) {
     if (now - state.task.holdStart >= 3000) finishTask();
