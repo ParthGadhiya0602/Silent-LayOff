@@ -339,4 +339,22 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
   .cables > div { gap: 6px; }
   .cable { height: 28px; }
   .holdbtn { padding: 12px; }
+  /* Stand-up: panel on the left, chat on the right, both full height. */
+  #ui .meeting { position: absolute; left: 8px; top: 8px; bottom: 8px; width: calc(100% - min(300px, 38vw) - 24px); max-height: none; margin: 0; padding: 8px 12px; }
+  .meeting .alarm { font-size: 18px; letter-spacing: 2px; }
+  .meeting h2 { font-size: 12px; margin: 0 0 4px; }
+  .meeting .muted { font-size: 11px; }
+  .skiptalk { margin-top: 4px; padding: 6px; font-size: 12px; }
+  .votes { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px; margin-top: 6px; }
+  .votes button { padding: 4px 6px; font-size: 11px; border-width: 2px; }
+  #chat:not(.playchat) { top: 50px; bottom: 8px; right: 8px; width: min(300px, 38vw); max-height: none; padding: 6px; gap: 4px; }
+  #chat-log { font-size: 11px; min-height: 0; }
+  #chat-input { font-size: 12px; padding: 4px 6px; }
+  /* End screen and role reveal. */
+  .reveal { padding: 10px 16px; max-height: 100%; overflow: auto; }
+  .reveal .role { font-size: 34px; letter-spacing: 4px; }
+  .reveal h2 { font-size: 13px; margin-bottom: 4px; }
+  .roster { grid-template-columns: 1fr 1fr; column-gap: 16px; margin: 4px 0; font-size: 12px; }
+  .splash-title { font-size: 40px; }
+  .splash-sub { font-size: 14px; }
 }
