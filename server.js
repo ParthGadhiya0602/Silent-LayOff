@@ -97,8 +97,9 @@ export function startServer(port = PORT) {
         : !room ? { ok: false, error: 'room-invalid' }
         : !codeOk ? { ok: false, error: 'code-wrong' }
         : isHostCode && hostHere ? { ok: false, error: 'host-taken' } // one host per floor
-        : addPlayer(game, msg?.name, socket.id, Date.now(), !HOST_CODE || isHostCode);
+        : addPlayer(game, msg?.name, socket.id, Date.now(), !HOST_CODE || isHostCode, typeof msg?.key === 'string' ? msg.key.slice(0, 64) : null);
       if (r.ok) socket.data.room = room;
+      if (r.replaced) io.sockets.sockets.get(r.replaced)?.disconnect(true); // the same tab's dead connection
       if (typeof ack === 'function') ack(r);
     });
     // Back to the floor picker (lobby only, so a game in progress is never left a player short).

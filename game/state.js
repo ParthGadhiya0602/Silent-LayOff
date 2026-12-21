@@ -25,19 +25,22 @@ function resetGame(game) {
 }
 
 // canHost: false when the server has a HOST_CODE and this player didn't type it.
-export function addPlayer(game, rawName, socketId, now, canHost = true) {
+// key: a random id the tab keeps, so a player whose old connection hasn't timed out yet can take their place back.
+export function addPlayer(game, rawName, socketId, now, canHost = true, key = null) {
   const name = typeof rawName === 'string' ? rawName.trim() : '';
   if (name.length < 1 || name.length > NAME_MAX) return { ok: false, error: 'name-invalid' };
   const id = name.toLowerCase();
   if (id === 'skip') return { ok: false, error: 'name-reserved' }; // 'skip' is the vote-skip value
   const existing = game.players.get(id);
   if (existing) {
-    if (existing.connected) return { ok: false, error: 'name-taken' };
+    const replaced = existing.connected ? existing.socketId : null;
+    if (replaced && !(key && existing.key === key)) return { ok: false, error: 'name-taken' };
     existing.connected = true;
     existing.socketId = socketId;
+    existing.key = key ?? existing.key;
     existing.canHost ||= canHost;
     reassignHost(game);
-    return { ok: true, playerId: id, reconnected: true };
+    return { ok: true, playerId: id, reconnected: true, replaced };
   }
   const counted = [...game.players.values()].filter((p) => p.connected || p.inRound).length;
   if (counted >= MAX_PLAYERS) return { ok: false, error: 'room-full' };
@@ -47,7 +50,7 @@ export function addPlayer(game, rawName, socketId, now, canHost = true) {
     id, name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], socketId, connected: true, joinedAt: now,
     x: spawn.x, y: spawn.y, dir: { x: 0, y: 0 },
     inRound: game.phase === 'lobby', role: null, alive: true, freezeReadyAt: 0, meetingCallsLeft: 0,
-    tasks: [], inTunnel: null, watching: false, look: { ...DEFAULT_LOOK }, canHost,
+    tasks: [], inTunnel: null, watching: false, look: { ...DEFAULT_LOOK }, canHost, key,
   });
   reassignHost(game);
   return { ok: true, playerId: id, reconnected: false };

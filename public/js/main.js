@@ -25,9 +25,12 @@ const state = {
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
+// Per tab, kept over reloads: lets this tab take its player back before the server notices the old connection died.
+const key = sessionStorage.getItem('ns-key') ?? crypto.getRandomValues(new Uint32Array(4)).join('-'); // randomUUID needs https, LAN play is http
+sessionStorage.setItem('ns-key', key);
 
 function join(name, auto = false) {
-  socket.emit('join', { name, code: state.code, room: state.room }, (r) => {
+  socket.emit('join', { name, code: state.code, room: state.room, key }, (r) => {
     if (r.ok || r.error === 'already-joined') {
       Object.assign(state, { joined: true, joinError: null, name });
       localStorage.setItem('ns-name', name);
