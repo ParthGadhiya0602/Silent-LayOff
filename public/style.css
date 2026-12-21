@@ -15,7 +15,8 @@ body { touch-action: none; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 .roomtag { position: absolute; left: 0; top: 0; font: bold 12px monospace; letter-spacing: 2px; text-transform: uppercase; color: #fffc; background: #0008; border: 1px solid #fff3; padding: 3px 8px; white-space: nowrap; }
 #roomtags.small .roomtag { font-size: 10px; letter-spacing: 1px; padding: 2px 5px; }
-#ui { position: fixed; inset: 0; pointer-events: none; }
+/* Keep the HUD clear of the notch and home bar when the game runs from the home screen. */
+#ui { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); pointer-events: none; }
 #ui .panel, #ui button, #ui input, #ui .clickable { pointer-events: auto; }
 button { font: inherit; color: var(--text); background: #232a5c; border: 3px solid var(--line); padding: 10px 16px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 0 #0006; }
 button:disabled { opacity: 0.35; cursor: default; }
@@ -278,6 +279,8 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
 
 /* Round icon buttons: the toolbar top-right, and the actions bottom-right. */
 .toolbar { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+.fstip { position: absolute; top: 64px; right: 12px; max-width: 260px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.fstip svg { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tool { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--text); background: #232a5c; border: 3px solid var(--line); box-shadow: 0 3px 0 #0006; pointer-events: auto; }
 .tool.wide { width: auto; padding: 0 12px; border-radius: 20px; font-size: 11px; }
 .tool.confirm { background: #a3242b; border-color: #ff6b6b; }

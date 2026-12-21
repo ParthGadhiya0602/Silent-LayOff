@@ -76,7 +76,10 @@ export function roomList(state) {
       <span class="${r.started ? 'busy' : 'open'}">${r.started ? 'Game on: join to watch' : r.hasHost ? 'Waiting to start' : 'No host yet: a host must join to start'}</span></button>`).join('');
 }
 
-const FS_OK = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const FS_OK = document.fullscreenEnabled && PHONE;
+// iPhone Safari has no Fullscreen API: the button shows how to add the game to the home screen instead.
+const FS_TIP = PHONE && !document.fullscreenEnabled && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
@@ -475,10 +478,14 @@ export function renderUI(state) {
         : tool('data-action="endGame"', ICON.end, 'End game'));
     }
     // Phones only: browsers without the Fullscreen API (iPhone) get "Add to Home Screen" instead.
+    if (FS_TIP) tools.push(tool('data-fs', ICON.full, 'Full screen'));
     if (FS_OK) tools.push(document.fullscreenElement ? tool('data-fs', ICON.exitFull, 'Exit full screen') : tool('data-fs', ICON.full, 'Full screen'));
     tools.push(isMuted() ? tool('data-action="mute"', ICON.soundOff, 'Sound off') : tool('data-action="mute"', ICON.soundOn, 'Sound on'));
     html += `<div class="toolbar">${tools.join('')}</div>`;
-    html += `<div class="panel portrait">Rotate your phone sideways${FS_OK ? ', or tap Full screen' : ''}</div>`;
+    html += `<div class="panel portrait">Rotate your phone sideways${FS_OK || FS_TIP ? ', or tap Full screen' : ''}</div>`;
+    if (FS_TIP && state.fsTip) html += `<div class="panel fstip" data-fs><b>Full screen on iPhone</b>
+      <span>Tap Share <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>, then <b>Add to Home Screen</b>.</span>
+      <span>Open the game from that icon: it runs full screen.</span><span class="muted">Tap to close</span></div>`;
   }
   if (html === lastHtml) return;
   lastHtml = html;

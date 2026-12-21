@@ -355,7 +355,8 @@ async function enterFullscreen() {
 }
 ui.addEventListener('click', (e) => {
   if (!e.target.closest('[data-fs]')) return;
-  if (document.fullscreenElement) document.exitFullscreen();
+  if (!document.fullscreenEnabled) { state.fsTip = !state.fsTip; renderUI(state); } // iPhone: show the home-screen tip
+  else if (document.fullscreenElement) document.exitFullscreen();
   else enterFullscreen().catch(() => {});
 });
 document.addEventListener('fullscreenchange', () => renderUI(state));
