@@ -10,17 +10,17 @@ Silent Layoffs is a multiplayer social-deduction game that runs in the browser. 
 - It holds the true game state.
 - It streams that state to every player over WebSockets.
 
-The browser draws the office in 3D with three.js and sends player input back to the server.
+The browser draws the office in 3D with three.js. It sends player actions, and where its own player has walked, back to the server.
 
 ```
- Browser (per player)                         Node server (one process)
- ┌───────────────────────────┐   socket.io   ┌──────────────────────────────┐
- │ main.js   state + socket  │ ── actions ─▶ │ server.js  rooms, join, act()│
- │ input.js  keys / touch    │               │   │                          │
- │ render.js three.js scene  │ ◀─ view ───── │   ▼  20 Hz loop per room     │
- │ ui.js     HUD / screens   │   (20 Hz)     │ game/*.js  pure rule modules │
- └───────────────────────────┘               │ view.js    per-player view   │
-              ▲                              └──────────────────────────────┘
+ Browser (per player)                           Node server (one process)
+ ┌───────────────────────────┐    socket.io    ┌──────────────────────────────┐
+ │ main.js   state + socket  │ ── actions ───▶ │ server.js  rooms, join, act()│
+ │ input.js  keys / touch    │ ── pos (20 Hz) ▶│   │                          │
+ │ render.js three.js scene  │ ◀─ view ─────── │   ▼  20 Hz loop per room     │
+ │ ui.js     HUD / screens   │  (20 Hz, deflate│ game/*.js  pure rule modules │
+ └───────────────────────────┘   compressed)   │ view.js    per-player view   │
+              ▲                                └──────────────────────────────┘
               └──────── shared/ (map, constants, collision) ────────┘
 ```
 
@@ -28,15 +28,17 @@ The browser draws the office in 3D with three.js and sends player input back to 
 
 ### 1. Server-authoritative state
 
-The server owns the only real copy of each game. Clients send *intents*: move in a direction, mute, vote, start a task. Clients never send results. The server checks every intent against the rules and ignores the ones that are invalid. Cheating is hard because a client cannot claim it did something.
+The server owns the only real copy of each game. Clients send *intents*: mute, vote, start a task, use a hatch. The server checks every intent against the rules and ignores the ones that are invalid. Cheating is hard because a client cannot claim it did something.
+
+Movement is the one exception, for responsiveness on phone networks. The client reports the position it walked to. The server still decides: `setPosition` accepts the move only if it is walkable and no faster than walking speed (see pattern 6).
 
 ### 2. Fixed-tick simulation loop
 
 `server.js` runs `setInterval` at `TICK_HZ` (20 Hz). On each tick, for every room, it does the following:
 
-1. It advances the simulation with `tick(game, now, dt)`. This covers movement, timers, sabotage and devices.
+1. It advances the simulation with `tick(game, now, dt)`. This covers timers, sabotage, devices and direction-based movement (the older `input` message, still used by the tests). Position reports (`pos`) are applied as they arrive, not in the tick.
 2. It checks the phase timers and the win conditions.
-3. It builds and sends each connected player their own view.
+3. It builds and sends each connected player their own view, stamped with the server time `t`.
 
 ### 3. Pure rule modules (functional core, imperative shell)
 
@@ -49,7 +51,7 @@ The server owns the only real copy of each game. Clients send *intents*: move in
 | Module | Responsibility |
 |---|---|
 | `state.js` | Create a game; add or remove players; colour, look and settings; host assignment |
-| `round.js` | Start a round, roles, movement input, the tick, mute (freeze), win check, host end game |
+| `round.js` | Start a round, roles, movement (`setPosition` position reports, `setInput` directions), the tick, mute (freeze), win check, host end game |
 | `meeting.js` | Report, stand-up, chat, voting, tally, let go (eject) |
 | `tasks.js` | Task assignment, completion, quarterly-target totals |
 | `sabotage.js` | Wi-Fi down, deadline crunch, revoke badges (door locks), fixes |
@@ -89,7 +91,13 @@ The client renders whichever screen matches `view.phase`.
 
 ### 6. Client prediction with reconciliation
 
-The client moves its own player at once, using the same `moveWithWalls` collision code as the server. That code lives in `shared/collision.js`. The client reports where it walked to (`pos`, up to 20 times a second). The server's `setPosition` accepts the move only if it is walkable: walls and locked doors stop it, and it can be no faster than walking speed. This way a jittery phone connection can't drag the player back. When the server's position arrives, `render.js` compares it with a short trail of recently predicted positions:
+The client moves its own player at once, using the same `moveWithWalls` collision code as the server. That code lives in `shared/collision.js`. The client reports where it walked to (`pos`, at most 20 times a second and only when it changed). The server's `setPosition` checks each report:
+
+- Walls and locked doors stop the move. It tries both axis orders and keeps the one that lands closer to the reported spot, because the client took many small steps.
+- The move can be no faster than 1.2 × walking speed. Up to 1 s of unused distance is saved, so reports that arrive bunched after a stall are still accepted.
+- Reports are ignored outside the lobby and play phases, in a hatch tunnel and while frozen, so a late report can't undo a server teleport (meetings, round start).
+
+This way a jittery phone connection can't drag the player back. When the server's position arrives, `render.js` compares it with a short trail of recently predicted positions:
 
 - A small difference is ignored. It is only latency.
 - A medium difference glides back to the server position.
@@ -114,15 +122,37 @@ Other players are drawn 200 ms in the past, interpolated between snapshots. Snap
 - The loop ticks every room.
 - `io.emit('rooms', roomList())` runs once a second and feeds the floor picker: player counts, started or waiting, and whether the floor has a host.
 
+### 9. Network budget
+
+Each player receives one view 20 times a second. To keep weak phone connections from falling behind:
+
+- socket.io uses WebSocket only, with `permessage-deflate` for messages over 256 bytes. Consecutive views are nearly identical, so a ~2.4 KB view compresses to about 125 bytes, about 3 KB/s per player.
+- Positions in views and in `pos` reports are rounded to centimetres.
+- Device data and meeting data are sent only while relevant (pattern 4).
+
+A small readout at the bottom left shows frame rate and ping (an `rtt` event the server acknowledges at once), and turns red below 40 fps or above 150 ms. Low fps points at drawing; high ping points at the network.
+
 ## Client structure
 
 Locally (`npm start`) there is no build step. Plain ES modules are loaded with an import map, and three.js comes from `node_modules` at `/vendor/three/`, so editing a file and reloading is enough.
 
-In production, the Docker image runs `npm run build` (`scripts/build.js`, esbuild). It bundles and minifies the browser code into `dist/` and keeps only the parts of three.js the game uses. With `NODE_ENV=production` the server serves `dist/` instead of `public/`. In both modes the server gzips each file once and sends an ETag, so a reload of an unchanged file is a 304 with no body. A first load is about 200 KB instead of 2.5 MB.
+In production, the Docker image runs `npm run build` (`scripts/build.js`, esbuild):
+
+- It bundles `main.js` and `help.js` with a shared chunk, minifies them and the CSS, and keeps only the parts of three.js the game uses.
+- A small plugin maps the browser's `/shared/...` imports to the `shared/` folder.
+- The socket.io client stays a separate script, served by socket.io itself.
+
+With `NODE_ENV=production` the server serves `dist/` instead of `public/`. In both modes it gzips each file once (again only when the file changes on disk) and sends an ETag, so a reload of an unchanged file is a 304 with no body. A first load is about 200 KB instead of 2.5 MB.
+
+Rendering is kept cheap per player, so larger games stay smooth:
+
+- Characters cast no sun shadow (the blob under the feet is their shadow), and their materials are opaque until faded.
+- Name and room tags move with `transform` and only rewrite their text or visibility when it changes, so the page is not re-laid out every frame.
+- Phones render at pixel ratio 1.5, other screens at up to 2.
 
 | File | Role |
 |---|---|
-| `main.js` | Socket connection, the single `state` object, action dispatch, auto-rejoin |
+| `main.js` | Socket connection, the single `state` object, action dispatch, auto-rejoin, position reports, fps and ping readout |
 | `render.js` | three.js scene, office geometry, characters, camera, prediction and smoothing |
 | `ui.js` | HTML overlay: join and floor picker, Break Room, HUD, meetings, tasks, end screen |
 | `input.js` | Keyboard and touch joystick into a movement direction |
@@ -152,7 +182,8 @@ All state is held in memory. There is no database. A server restart ends every g
 |---|---|
 | Runtime | Node 22, one process, port from `PORT` |
 | Host | Railway, Singapore region, one replica |
-| Deploy | `railway up --service silent-layoffs` |
+| Image | Two-stage `Dockerfile`: stage 1 runs `npm ci` and `npm run build`; stage 2 installs production dependencies and copies in `dist/`. Sets `NODE_ENV=production` |
+| Deploy | `railway up --service silent-layoffs --ci` (uploads the folder; Railway builds the image) |
 | Invite link | `PUBLIC_URL`, else `RAILWAY_PUBLIC_DOMAIN` |
 
 All state is in memory, so the game must run as **one replica**. Two replicas would split the players into separate worlds.
@@ -160,6 +191,8 @@ All state is in memory, so the game must run as **one replica**. Two replicas wo
 ## Testing
 
 `npm test` runs `node:test` against the pure rule modules and the map and collision code. These have no sockets, no DOM and no timers, which is the main payoff of pattern 3.
+
+Not covered by automated tests: `setPosition`, the production build, static file compression and socket compression.
 
 ## Extending
 
@@ -170,3 +203,4 @@ All state is in memory, so the game must run as **one replica**. Two replicas wo
 | Map change | `shared/map.js`. `BUILD` changes, so a mismatched client and server show a warning |
 | Balance or timing | `shared/constants.js` |
 | More floors | The `rooms` list in `server.js` |
+| New browser file or import | Nothing extra: esbuild follows the imports. Run `npm run build` and `NODE_ENV=production npm start` to try the production version locally |
