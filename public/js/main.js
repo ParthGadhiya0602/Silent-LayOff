@@ -21,6 +21,7 @@ const state = {
   task: null, // the open mini-game
   camZoom: null, // CCTV feed shown full screen
   map: false, // office map open
+  tasksHidden: localStorage.getItem('ns-tasks-hidden') === '1', // task list folded to its header
 };
 const renderer = initRenderer(document.getElementById('game'));
 let rejoinTimer = null;
@@ -255,6 +256,11 @@ const actions = {
   ready: () => send('ready'),
   sabotage: (kind) => send('sabotage', { kind }),
   deviceOff: () => send('device', { name: null }),
+  toggleTasks: () => {
+    state.tasksHidden = !state.tasksHidden;
+    localStorage.setItem('ns-tasks-hidden', state.tasksHidden ? '1' : '');
+    renderUI(state);
+  },
   doorPick: () => {
     state.doorPick = !state.doorPick;
     renderUI(state);

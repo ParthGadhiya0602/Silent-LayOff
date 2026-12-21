@@ -12,6 +12,28 @@ let lastHtml = '';
 const HELP_LINK = '<a class="helplink" href="/help.html" target="_blank" rel="noopener">How to play</a>';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const secs = (ms) => (ms === null ? '' : `${Math.ceil(ms / 1000)}s`);
+// Line icons (24×24, drawn with currentColor) for the round buttons.
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>'),
+  map: svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),
+  soundOn: svg('<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'),
+  soundOff: svg('<path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/>'),
+  full: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+  exitFull: svg('<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'),
+  end: svg('<circle cx="12" cy="12" r="9"/><rect x="8.5" y="8.5" width="7" height="7"/>'),
+  use: svg('<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L4 13.8a1.5 1.5 0 0 1 2.5-1.6L8 14"/>'),
+  report: svg('<path d="M3 10v4h3l9 5V5L6 10zM6 14l1.5 5h3L9 15.5M18 9a3 3 0 0 1 0 6"/>'),
+  mute: svg('<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>'),
+  wifi: svg('<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"/>'),
+  crunch: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'),
+  badge: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+};
+// A round action button: icon, label, and the keyboard key (hidden on phones).
+const act = (cls, action, icon, label, key, enabled = true, arg) =>
+  `<button class="act ${cls}" data-action="${action}"${arg ? ` data-arg="${arg}"` : ''} ${enabled ? '' : 'disabled'}>${icon}<span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+const tool = (attrs, icon, label) => `<button class="tool" ${attrs} title="${label}" aria-label="${label}">${icon}</button>`;
+
 const swatch = (color) => `<span class="swatch" style="background:${esc(color)}"></span>`;
 const ERRORS = {
   'name-invalid': 'Use 1–12 characters.',
@@ -191,9 +213,11 @@ function sabotageAlert(view) {
     ${s.fix > 0 ? `<div class="bar fix"><div style="width:${Math.round(s.fix * 100)}%"></div></div>` : ''}</div>`;
 }
 
-function taskList(you) {
+function taskList(you, hidden) {
   const sab = you.role === 'saboteur';
-  return `<div class="panel tasks"><b>${sab ? 'Fake tasks' : 'Tasks'}</b>${you.tasks.map((t) =>
+  const head = `<button class="taskhead" data-action="toggleTasks">${sab ? 'Fake tasks' : 'Tasks'} ${hidden ? '▸' : '▾'}</button>`;
+  if (hidden) return `<div class="panel tasks">${head}</div>`;
+  return `<div class="panel tasks">${head}${you.tasks.map((t) =>
     `<div class="${t.done ? 'done' : ''}">${t.done ? '✔' : '•'} ${esc(t.label)}${t.steps > 1 ? ` (${Math.min(t.step + 1, t.steps)}/${t.steps})` : ''}
       <span class="muted">${esc(ROOM_NAMES.get(t.room) ?? '')}${t.kind === 'common' ? ' · everyone' : ''}</span></div>`).join('')}</div>`;
 }
@@ -315,7 +339,7 @@ function frozenScreen(view) {
   </div>`;
 }
 
-function hud(view, state) {
+function hud(view, state, tools) {
   const you = view.you;
   if (you.spectator) return spectatorBanner() + taskBar(view) + sabotageAlert(view);
   if (you.watching) return cctvScreen(state) + sabotageAlert(view);
@@ -328,27 +352,32 @@ function hud(view, state) {
     ? `<div class="panel badge">LURKER<small>${you.ejected ? 'You were let go' : "You're muted"}. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
     : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'QUIET QUITTER' : 'GRINDER'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
   const use = can.use;
+  const sabOk = !(you.sabotageIn > 0 || view.sabotage);
   const sabButtons = sab ? `
       <div class="row">
-        <button class="freeze" data-action="sabotage" data-arg="blackout" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Wi-Fi down</button>
-        <button class="freeze" data-action="sabotage" data-arg="overheat" ${you.sabotageIn > 0 || view.sabotage ? 'disabled' : ''}>Deadline crunch</button>
-        <button class="freeze ${state.doorPick ? 'chosen' : ''}" data-action="doorPick" ${you.doorIn > 0 ? 'disabled' : ''}>Revoke badges${you.doorIn > 0 ? ` ${secs(you.doorIn)}` : ''}</button>
+        ${act('small freeze', 'sabotage', ICON.wifi, 'Wi-Fi down', '', sabOk, 'blackout')}
+        ${act('small freeze', 'sabotage', ICON.crunch, 'Deadline crunch', '', sabOk, 'overheat')}
+        ${act(`small freeze ${state.doorPick ? 'chosen' : ''}`, 'doorPick', ICON.badge, `Revoke badges${you.doorIn > 0 ? ` ${secs(you.doorIn)}` : ''}`, '', !(you.doorIn > 0))}
       </div>
       ${state.doorPick && !you.doorIn ? `<div class="row doorpick">${MAP.lockable.map((r) =>
         `<button data-action="lockDoors" data-arg="${r.id}" ${view.doorLocks.some((l) => l.room === r.id) ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}</div>` : ''}
       ${you.sabotageIn > 0 ? `<div class="muted">Sabotage in ${secs(you.sabotageIn)}</div>` : ''}` : '';
   const tunnel = you.inTunnel ? `<div class="panel banner tunnelbar">In the tunnel<br>
       <button data-action="hatchNext">Next hatch <small>Tab</small></button> <button data-action="use">Climb out <small>E</small></button></div>` : '';
+  const useBtn = act('', 'use', ICON.use, use ? use.label : 'Use', 'E', !!use);
   const buttons = you.alive ? `<div class="actions">
       ${sabButtons}
-      ${sab ? `<button class="freeze" data-action="freeze" ${can.freeze ? '' : 'disabled'}>Mute ${you.freezeIn > 0 ? secs(you.freezeIn) : ''} <small>Q</small></button>` : ''}
-      <button class="report" data-action="report" ${can.report ? '' : 'disabled'}>Report <small>R</small></button>
-      <button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button>
-    </div>` : `<div class="actions">${sabButtons}<button data-action="use" ${use ? '' : 'disabled'}>${use ? use.label : 'Use'} <small>E</small></button></div>`;
+      <div class="row">
+        ${sab ? act('freeze', 'freeze', ICON.mute, `Mute${you.freezeIn > 0 ? ` ${secs(you.freezeIn)}` : ''}`, 'Q', can.freeze) : ''}
+        ${act('report', 'report', ICON.report, 'Report', 'R', can.report)}
+        ${useBtn}
+      </div>
+    </div>` : `<div class="actions">${sabButtons}<div class="row">${useBtn}</div></div>`;
   const map = state.map ? mapScreen(view) : '';
   const frost = performance.now() < state.frostUntil ? '<div class="frostflash"></div>' : '';
-  return frost + `<div class="leftcol">${badge}${taskList(you)}</div>` + taskBar(view) + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map
-    + `<div class="topbtns"><a class="helplink small" href="/help.html" target="_blank" rel="noopener">Help</a><button class="mapbtn" data-action="map">Map <small>M</small></button></div>`;
+  tools.push(`<a class="tool" href="/help.html" target="_blank" rel="noopener" title="How to play" aria-label="How to play">${ICON.help}</a>`,
+    tool('data-action="map"', ICON.map, 'Map (M)'));
+  return frost + `<div class="leftcol">${taskBar(view)}${badge}${taskList(you, state.tasksHidden)}</div>` + sabotageAlert(view) + camWarning(view) + tunnel + buttons + map;
 }
 
 const spectatorBanner = () => `<div class="panel banner">Spectating — you'll play next round<br><span class="muted">Tap / click / Tab to switch player</span></div>`;
@@ -444,24 +473,27 @@ export function renderUI(state) {
   if (!state.joined) html = joinScreen(state);
   else if (!view?.you) html = '<div class="center"><div class="panel">Connecting…</div></div>';
   else {
+    const tools = []; // round buttons top-right, in this order
     switch (view.phase) {
       case 'lobby': html = lobby(view, state); break;
       case 'reveal': html = view.you.spectator ? spectatorBanner() : reveal(view); break;
-      case 'play': html = hud(view, state); break;
+      case 'play': html = hud(view, state, tools); break;
       case 'discussion':
       case 'voting': html = performance.now() < state.splashUntil ? meetingSplash(view) : meetingScreen(view, state); break;
       case 'eject': html = ejectScreen(view, state); break;
       case 'end': html = endScreen(view); break;
       default: html = '';
     }
-    html += `<button class="mute" data-action="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button>`;
     // Host only, during a game. Two taps, so a stray tap can't end it for everyone.
     if (view.hostId === view.you.id && view.phase !== 'lobby' && view.phase !== 'end') {
-      const confirming = performance.now() < state.confirmEndUntil;
-      html += `<button class="endgame ${confirming ? 'confirm' : ''}" data-action="endGame">${confirming ? 'Tap again to end' : 'End game'}</button>`;
+      tools.push(performance.now() < state.confirmEndUntil
+        ? '<button class="tool wide confirm" data-action="endGame">Tap again to end</button>'
+        : tool('data-action="endGame"', ICON.end, 'End game'));
     }
     // Phones only: browsers without the Fullscreen API (iPhone) get "Add to Home Screen" instead.
-    if (FS_OK) html += `<button class="fullscreen" data-fs>${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>`;
+    if (FS_OK) tools.push(document.fullscreenElement ? tool('data-fs', ICON.exitFull, 'Exit full screen') : tool('data-fs', ICON.full, 'Full screen'));
+    tools.push(isMuted() ? tool('data-action="mute"', ICON.soundOff, 'Sound off') : tool('data-action="mute"', ICON.soundOn, 'Sound on'));
+    html += `<div class="toolbar">${tools.join('')}</div>`;
     html += `<div class="panel portrait">Rotate your phone sideways${FS_OK ? ', or tap Full screen' : ''}</div>`;
   }
   if (html === lastHtml) return;
