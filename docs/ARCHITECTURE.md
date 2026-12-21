@@ -116,7 +116,9 @@ Other players are drawn 200 ms in the past, interpolated between snapshots. Snap
 
 ## Client structure
 
-The browser has no build step. Plain ES modules are loaded with an import map. three.js comes from `node_modules` at `/vendor/three/`.
+Locally (`npm start`) there is no build step. Plain ES modules are loaded with an import map, and three.js comes from `node_modules` at `/vendor/three/`, so editing a file and reloading is enough.
+
+In production, the Docker image runs `npm run build` (`scripts/build.js`, esbuild). It bundles and minifies the browser code into `dist/` and keeps only the parts of three.js the game uses. With `NODE_ENV=production` the server serves `dist/` instead of `public/`. In both modes the server gzips each file once and sends an ETag, so a reload of an unchanged file is a 304 with no body. A first load is about 200 KB instead of 2.5 MB.
 
 | File | Role |
 |---|---|

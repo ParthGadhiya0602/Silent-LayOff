@@ -1,6 +1,8 @@
 // Silent Layoffs LAN server: serves the game files and runs the authoritative game loop over socket.io.
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,7 +22,8 @@ const MOUNTS = [
   ['/vendor/three/addons/', path.join(ROOT, 'node_modules/three/examples/jsm')],
   ['/vendor/three/', path.join(ROOT, 'node_modules/three/build')],
   ['/shared/', path.join(ROOT, 'shared')],
-  ['/', path.join(ROOT, 'public')],
+  // The Docker image runs `npm run build` and sets NODE_ENV=production: serve the bundled, minified dist/.
+  ['/', path.join(ROOT, process.env.NODE_ENV === 'production' ? 'dist' : 'public')],
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
@@ -55,8 +58,12 @@ export function startServer(port = PORT) {
       const file = resolveStatic(req.url ?? '');
       const type = file && TYPES[path.extname(file)];
       if (!type) return res.writeHead(404).end('Not found');
-      const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(body);
+      const f = await load(file);
+      // no-cache: the browser asks every time, but an unchanged file costs a 304 with no body.
+      const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: f.etag, Vary: 'Accept-Encoding' };
+      if (req.headers['if-none-match'] === f.etag) return res.writeHead(304, headers).end();
+      if (/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) return res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' }).end(f.gz);
+      res.writeHead(200, headers).end(f.raw);
     } catch {
       res.writeHead(404).end('Not found');
     }
