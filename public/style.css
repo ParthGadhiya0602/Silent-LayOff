@@ -359,5 +359,6 @@ h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 2px; color: var(--muted)
   .splash-sub { font-size: 14px; }
 }
 
-/* ?debug readout */
-.debug { position: fixed; left: 8px; bottom: 8px; z-index: 60; pointer-events: none; padding: 4px 8px; background: #000c; color: #7f7; font: 12px monospace; }
+/* Frame rate and ping, bottom-left */
+.stats { position: fixed; left: 8px; bottom: 8px; z-index: 6; pointer-events: none; padding: 2px 6px; background: #0008; color: #7f7; font: 11px monospace; border-radius: 3px; }
+.stats.bad { color: #ff6b6b; }

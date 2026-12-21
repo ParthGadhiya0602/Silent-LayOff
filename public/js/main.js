@@ -106,28 +106,20 @@ function playCues(prev, view) {
   if (!!view.you.inTunnel !== !!prev.you?.inTunnel || (view.you.inTunnel && view.you.inTunnel !== prev.you.inTunnel)) sfx.hatch();
 }
 
-// ?debug in the address: frame rate, round trip and the longest gap between server updates,
-// to tell slow drawing (low fps) from a slow or jittery network (high ping or gap).
-const debug = new URLSearchParams(location.search).has('debug')
-  ? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'debug' }))
-  : null;
-const perf = { frames: 0, gap: 0, lastState: 0, ping: null };
-if (debug) {
-  setInterval(() => {
-    const sentAt = performance.now();
-    socket.emit('rtt', () => { perf.ping = Math.round(performance.now() - sentAt); });
-    debug.textContent = `fps ${perf.frames} · ping ${perf.ping ?? '?'} ms · worst update gap ${Math.round(perf.gap)} ms`;
-    perf.frames = 0;
-    perf.gap = 0;
-  }, 1000);
-}
+// Frame rate and round trip, bottom-left during a game, so players can tell slow drawing (low fps)
+// from a slow network (high ping). Turns red when either is bad.
+const stats = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'stats', hidden: true }));
+const perf = { frames: 0, ping: null };
+setInterval(() => {
+  const sentAt = performance.now();
+  socket.emit('rtt', () => { perf.ping = Math.round(performance.now() - sentAt); });
+  stats.hidden = !state.joined;
+  stats.textContent = `${perf.frames} fps · ${perf.ping ?? '?'} ms`;
+  stats.classList.toggle('bad', perf.frames < 40 || perf.ping > 150);
+  perf.frames = 0;
+}, 1000);
 
 socket.on('state', (view) => {
-  if (debug) {
-    const t = performance.now();
-    if (perf.lastState) perf.gap = Math.max(perf.gap, t - perf.lastState);
-    perf.lastState = t;
-  }
   if (!state.view) checkBuild();
   const prev = state.view;
   playCues(prev, view);
