@@ -1,10 +1,10 @@
-# Silent Layoffs: Architecture
+# Stand-up Suspects: Architecture
 
 A high-level map of how the game is built. For gameplay rules, see `public/help.html`.
 
 ## Overview
 
-Silent Layoffs is a multiplayer social-deduction game that runs in the browser. One Node.js process does three jobs:
+Stand-up Suspects is a multiplayer social-deduction game that runs in the browser. One Node.js process does three jobs:
 
 - It serves the web page.
 - It holds the true game state.
@@ -185,7 +185,7 @@ stateDiagram-v2
   voting --> eject: all voted / timer ends
   eject --> play: nobody has won
   play --> end: targets hit / Quitters equal Grinders / crunch runs out
-  eject --> end: last Quitter let go / Quitters equal Grinders
+  eject --> end: last Quitter sent home / Quitters equal Grinders
   play --> end: host ends game
   end --> lobby: after 6 s
 ```
@@ -252,7 +252,7 @@ Movement is the one exception, for responsiveness on phone networks. The client 
 |---|---|
 | `state.js` | Create a game; add or remove players; colour, look and settings; host assignment |
 | `round.js` | Start a round, roles, movement (`setPosition` position reports, `setInput` directions), the tick, mute (freeze), win check, host end game |
-| `meeting.js` | Report, stand-up, chat, voting, tally, let go (eject) |
+| `meeting.js` | Report, stand-up, chat, voting, tally, send home (eject) |
 | `tasks.js` | Task assignment, completion, quarterly-target totals |
 | `sabotage.js` | Wi-Fi down, deadline crunch, revoke badges (door locks), fixes |
 | `devices.js` | Hatches (vents), cameras, Admin, Vitals, door log |

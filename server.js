@@ -1,4 +1,4 @@
-// Silent Layoffs LAN server: serves the game files and runs the authoritative game loop over socket.io.
+// Stand-up Suspects LAN server: serves the game files and runs the authoritative game loop over socket.io.
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -190,8 +190,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
   const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
-  if (PUBLIC_URL) console.log(`Silent Layoffs is running. Players open: ${PUBLIC_URL}`);
-  console.log('Silent Layoffs is running. Teammates on the same wifi can open:');
+  if (PUBLIC_URL) console.log(`Stand-up Suspects is running. Players open: ${PUBLIC_URL}`);
+  console.log('Stand-up Suspects is running. Teammates on the same wifi can open:');
   for (const a of ips) console.log(`  http://${a.address}:${port}`);
   console.log(`  (this laptop: http://localhost:${port})`);
 }

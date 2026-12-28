@@ -83,7 +83,7 @@ const FS_TIP = PHONE && !document.fullscreenEnabled && !navigator.standalone && 
 
 function joinScreen(state) {
   return `<div class="center"><form class="panel join" data-form="join">
-    <div class="title"><h1>SILENT LAYOFFS</h1><h2>The Corporate Survival Game</h2></div>
+    <div class="title"><h1>STAND-UP SUSPECTS</h1><h2>Someone at this stand-up isn't working</h2></div>
     <input name="name" maxlength="12" placeholder="Your name" value="${esc(state.name)}" autocomplete="off" autofocus>
     ${state.needsCode?.room || state.needsCode?.host ? `<input name="code" maxlength="24" placeholder="${state.needsCode.room ? 'Code' : 'Code (optional)'}" value="${esc(state.code ?? '')}" autocomplete="off">` : ''}
     <div class="roomlist">${roomList(state)}</div>
@@ -137,7 +137,7 @@ function lobby(view, state) {
       ? `<div class="muted">Waiting for ${esc(host.name)} to start…</div>`
       : '<div class="nohost">A host is needed to start the game. Waiting for the host to join…</div>';
   return `<div class="panel lobby">
-    <h1>SILENT LAYOFFS</h1>
+    <h1>STAND-UP SUSPECTS</h1>
     <div class="floor">${esc(view.room ?? '')} <button class="small" data-action="leave">Change floor</button></div>
     ${HELP_LINK}
     <div class="muted">Invite link: <b>${esc(view.joinUrl ?? location.origin)}</b></div>
@@ -270,7 +270,7 @@ function mapScreen(view) {
   </div>`;
 }
 
-const VITAL_LABELS = { alive: 'OK', frozen: 'MUTED', ejected: 'LET GO', disconnected: 'DISCONNECTED' };
+const VITAL_LABELS = { alive: 'OK', frozen: 'MUTED', ejected: 'SENT HOME', disconnected: 'DISCONNECTED' };
 const ago = (ms) => (ms < 60000 ? `${Math.floor(ms / 1000)}s ago` : `${Math.floor(ms / 60000)}m ago`);
 
 // Admin, Vitals and Door log: the data comes from the server only while the screen is open.
@@ -336,7 +336,7 @@ function hud(view, state, tools) {
   const sab = you.role === 'saboteur';
   const can = abilities(view);
   const badge = !you.alive
-    ? `<div class="panel badge">LURKER<small>${you.ejected ? 'You were let go' : "You're muted"}. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
+    ? `<div class="panel badge">LURKER<small>${you.ejected ? 'You were sent home' : "You're muted"}. Float through walls${sab ? '' : ' and finish your tasks'}.</small></div>`
     : `<div class="panel badge ${sab ? 'saboteur' : 'crew'}">${sab ? 'QUIET QUITTER' : 'GRINDER'}${sab && view.partners.length ? `<small>Partner: ${esc(view.partners.join(', '))}</small>` : ''}</div>`;
   const use = can.use;
   const sabOk = !(you.sabotageIn > 0 || view.sabotage);
@@ -426,7 +426,7 @@ function stars() {
 function ejectScreen(view, state) {
   const e = view.ejected;
   const who = e?.name ? view.players.find((p) => p.name === e.name) : null;
-  const text = !e?.name ? 'No one was let go.' : `${esc(e.name)} was let go. They were ${e.wasSaboteur ? 'a Quiet Quitter' : 'a Grinder'}.`;
+  const text = !e?.name ? 'No one was sent home.' : `${esc(e.name)} was sent home. They were ${e.wasSaboteur ? 'a Quiet Quitter' : 'a Grinder'}.`;
   // Each target with its vote count; unless votes are anonymous, the voters' colours too.
   const byTarget = new Map();
   for (const [v, t] of view.meeting?.votes ?? []) byTarget.set(t, [...(byTarget.get(t) ?? []), v]);
@@ -443,7 +443,7 @@ function ejectScreen(view, state) {
 
 function endScreen(view) {
   const crewWin = view.winner === 'crew';
-  const title = view.winner === 'host' ? 'GAME ENDED' : crewWin ? 'TARGETS HIT' : 'COMPANY FOLDED';
+  const title = view.winner === 'host' ? 'GAME ENDED' : crewWin ? 'TARGETS HIT' : 'DEADLINE MISSED';
   return `<div class="center"><div class="panel reveal">
     <div class="role ${crewWin ? 'crew' : 'saboteur'}">${title}</div>
     ${view.winner === 'host' ? '<div class="muted">The host ended the game.</div>' : ''}

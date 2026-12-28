@@ -1,8 +1,8 @@
-# Silent Layoffs
+# Stand-up Suspects
 
-**The Corporate Survival Game.** A multiplayer hidden-traitor game that runs in the browser, set in a 3D model of an office.
+**Someone at this stand-up isn't working.** A multiplayer hidden-traitor game that runs in the browser, set in a 3D model of an office.
 
-Grinders walk the floor finishing their tasks to hit the quarterly targets. One to three Quiet Quitters hide among them, quietly muting colleagues and sabotaging the office. When someone finds an ice block, or calls a Stand-up, everyone talks and votes on who gets let go.
+Grinders walk the floor finishing their tasks to hit the quarterly targets. One to three Quiet Quitters hide among them, quietly muting colleagues and sabotaging the office. When someone finds an ice block, or calls a Stand-up, everyone talks and votes on who gets sent home.
 
 It plays on laptops and phones, 4 to 15 players a floor, and up to three floors (games) at once.
 
@@ -48,8 +48,9 @@ We'd love to hear what you think. Played a round and have a review, an idea or a
 | Grinder | A crew member. Wins by finishing all tasks or letting go of every Quiet Quitter. |
 | Quiet Quitter | The traitor. Wins when they equal the Grinders, or when a sabotage runs out. |
 | Mute | What a Quiet Quitter does to a Grinder. The muted player turns into an ice block and plays on as a Lurker. |
-| Lurker | A muted or let-go player. Floats through walls and can't vote; Grinder Lurkers can still finish tasks. |
+| Lurker | A muted or sent-home player. Floats through walls and can't vote; Grinder Lurkers can still finish tasks. |
 | Stand-up | An emergency meeting: discuss, then vote. |
+| Sent home | Voted out at a Stand-up. Their role is shown and they play on as a Lurker. |
 | Hatch | A Quiet Quitter's shortcut between rooms. |
 | Sabotage | Wi-Fi down (dims vision), Deadline crunch (must be fixed in time), Revoke badges (locks a room's doors). |
 
