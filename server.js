@@ -44,12 +44,24 @@ export function resolveStatic(urlPath) {
   return file.startsWith(base + path.sep) ? file : null;
 }
 
-// The link players share. Render and Fly.io set these for us; PUBLIC_URL overrides both.
+// The link players share. Railway sets RAILWAY_PUBLIC_DOMAIN once the service has a public domain; PUBLIC_URL overrides it.
 const env = process.env;
-const PUBLIC_URL = env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || (env.FLY_APP_NAME ? `https://${env.FLY_APP_NAME}.fly.dev` : null);
+const PUBLIC_URL = env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : null);
 const ROOM_CODE = (env.ROOM_CODE ?? '').trim().toLowerCase();
 // With HOST_CODE set, only a player who joins with it can be host (start, settings, end game).
 const HOST_CODE = (env.HOST_CODE ?? '').trim().toLowerCase();
+
+// Each file read, fingerprinted and gzipped once, and again only when it changes on disk.
+const files = new Map();
+async function load(file) {
+  const { mtimeMs } = await stat(file);
+  const hit = files.get(file);
+  if (hit?.mtimeMs === mtimeMs) return hit;
+  const raw = await readFile(file);
+  const f = { mtimeMs, raw, gz: gzipSync(raw), etag: `"${createHash('sha1').update(raw).digest('base64url').slice(0, 16)}"` };
+  files.set(file, f);
+  return f;
+}
 
 export function startServer(port = PORT) {
   const lan = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal);
