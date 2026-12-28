@@ -24,6 +24,206 @@ The browser draws the office in 3D with three.js. It sends player actions, and w
               └──────── shared/ (map, constants, collision) ────────┘
 ```
 
+## Low-level design
+
+Four diagrams, from the parts down to one message. GitHub draws them from the Mermaid source.
+
+### Modules and who calls whom
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser, one per player (public/js)"]
+    main["main.js<br/>socket, state, actions,<br/>rejoin, pos reports"]
+    input["input.js<br/>keys, touch joystick"]
+    render["render.js<br/>three.js scene, prediction,<br/>interpolation"]
+    ui["ui.js<br/>HTML overlay, HUD"]
+    vision["vision.js<br/>line of sight"]
+    cctv["cctv.js<br/>camera feeds"]
+    sound["sound.js"]
+    icons["icons.js"]
+    input --> main
+    main --> render
+    main --> ui
+    main --> sound
+    render --> vision
+    render --> cctv
+    ui --> cctv
+    ui --> icons
+  end
+
+  subgraph Server["Node server, one process"]
+    srv["server.js<br/>HTTP, socket.io, rooms,<br/>act(), 20 Hz loop"]
+    subgraph Rules["game/ (pure rules)"]
+      state["state.js<br/>players, host, settings"]
+      round["round.js<br/>roles, movement, tick, mute, win"]
+      meeting["meeting.js<br/>report, stand-up, votes"]
+      tasks["tasks.js"]
+      sabotage["sabotage.js"]
+      devices["devices.js<br/>hatches, cameras, Admin, Vitals"]
+      view["view.js<br/>viewFor()"]
+    end
+    srv --> state
+    srv --> round
+    srv --> meeting
+    srv --> tasks
+    srv --> sabotage
+    srv --> devices
+    srv --> view
+    round --> meeting
+    round --> tasks
+    round --> sabotage
+    round --> devices
+    meeting --> round
+    tasks --> round
+  end
+
+  shared[("shared/<br/>map.js, constants.js,<br/>collision.js, build.js")]
+  main <-->|"socket.io: WebSocket + deflate"| srv
+  Browser -.-> shared
+  Rules -.-> shared
+```
+
+`round.js` and `meeting.js` (and `tasks.js`) import each other only for `checkWin` and the per-phase ticks; every other arrow points one way.
+
+### Data model
+
+Everything lives in memory inside one `game` object per floor. `viewFor` turns it into the per-player snapshot sent 20 times a second.
+
+```mermaid
+classDiagram
+  class Room {
+    id
+    name
+    game
+  }
+  class Game {
+    phase
+    phaseEndsAt
+    hostId
+    players : Map~id, Player~
+    settings
+    meeting
+    sabotage
+    frozenBlocks
+    doorLocks
+    hatchFlaps
+    ejected
+    winner
+  }
+  class Player {
+    id
+    name
+    color
+    look
+    socketId
+    connected
+    key
+    canHost
+    joinedAt
+    x
+    y
+    inRound
+    role
+    alive
+    tasks
+    inTunnel
+    watching
+    freezeReadyAt
+    meetingCallsLeft
+  }
+  class Meeting {
+    callerId
+    foundId
+    votes : Map~voter, target~
+    ready : Set
+    chat
+  }
+  class Sabotage {
+    kind
+    endsAt
+    holdMs
+  }
+  class FrozenBlock {
+    playerId
+    x
+    y
+  }
+  class DoorLock {
+    room
+    doors
+    until
+  }
+  class HatchFlap {
+    hatchId
+    until
+  }
+  Room "1" --> "1" Game
+  Game "1" --> "0..15" Player
+  Game "1" --> "0..1" Meeting
+  Game "1" --> "0..1" Sabotage
+  Game "1" --> "*" FrozenBlock
+  Game "1" --> "*" DoorLock
+  Game "1" --> "*" HatchFlap
+```
+
+- `Room.id` is `floor-1`, `floor-2` or `floor-3`.
+- `Game.phase` is one of `lobby`, `reveal`, `play`, `discussion`, `voting`, `eject`, `end`; `winner` is `crew`, `saboteurs` or `host` (the host ended it).
+- `Player.id` is the lower-case name. `key` is the joining tab's random id, used to take the player back after a dropped connection. `role` is `crew` or `saboteur`.
+- `Sabotage.kind` is `blackout` or `overheat`; door locks are kept separately in `doorLocks`.
+
+In the code a Quiet Quitter has `role: 'saboteur'`, a mute is a `freeze`, an ice block is a `frozenBlock`, Wi-Fi down is `blackout` and Deadline crunch is `overheat`.
+
+### Phases
+
+```mermaid
+stateDiagram-v2
+  [*] --> lobby
+  lobby --> reveal: host presses Start (4+ players)
+  reveal --> play: after 3 s
+  play --> discussion: report an ice block / call a stand-up
+  discussion --> voting: timer ends
+  voting --> eject: all voted / timer ends
+  eject --> play: nobody has won
+  play --> end: targets hit / Quitters equal Grinders / crunch runs out
+  eject --> end: last Quitter let go / Quitters equal Grinders
+  play --> end: host ends game
+  end --> lobby: after 6 s
+```
+
+### Join, move and one tick
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser (main.js)
+  participant S as server.js
+  participant R as game/ rules
+  participant V as view.js
+
+  B->>S: join {name, code, room, key}
+  S->>S: check room, ROOM_CODE, HOST_CODE
+  S->>R: addPlayer(game, name, socketId, now, canHost, key)
+  R-->>S: {ok, playerId} or {error}
+  S-->>B: ack (same key + old socket still open: take the player over)
+
+  loop every frame
+    B->>B: move own player with moveWithWalls (prediction)
+  end
+  B->>S: pos {x, y} (at most every 50 ms)
+  S->>R: setPosition: walls, speed budget, phase checks
+
+  loop 20 times a second, per floor
+    S->>R: tick(game, now, dt): timers, sabotage, devices, win check
+    S->>V: viewFor(game, playerId, now) for each connected player
+    V-->>S: what this player may see
+    S-->>B: state {view, t}
+    B->>B: reconcile own position, interpolate others, draw
+  end
+
+  B->>S: act events (vote, task, freeze, report, sabotage...)
+  S->>R: act(): find room and player, call the rule function
+```
+
 ## Core patterns
 
 ### 1. Server-authoritative state
@@ -103,7 +303,7 @@ This way a jittery phone connection can't drag the player back. When the server'
 - A medium difference glides back to the server position.
 - A large difference snaps to it.
 
-Other players are drawn 200 ms in the past, interpolated between snapshots. Snapshots are placed by the server time they carry (`t`), not by when they arrived, so a stall followed by a burst plays back evenly instead of jumping.
+Other players are drawn in the past, interpolated between snapshots. Snapshots are placed by the server time they carry (`t`), not by when they arrived, so a stall followed by a burst plays back evenly instead of jumping. The delay adapts: 200 ms on a good connection, growing up to 800 ms when updates arrive late, and shrinking back slowly. Past the newest snapshot, others keep walking for up to 200 ms instead of freezing. On screen, each one then moves toward that spot at no more than twice walking speed, so a burst of late reports reads as a quick walk, not a jump; gaps over 4 units (stand-up teleports) snap.
 
 ### 7. Shared code, one source of truth
 
@@ -152,7 +352,7 @@ Rendering is kept cheap per player, so larger games stay smooth:
 
 | File | Role |
 |---|---|
-| `main.js` | Socket connection, the single `state` object, action dispatch, auto-rejoin, position reports, fps and ping readout |
+| `main.js` | Socket connection, the single `state` object, action dispatch, auto-rejoin (a per-tab key takes the player back even before the server notices the old connection dropped), position reports, fps and ping readout |
 | `render.js` | three.js scene, office geometry, characters, camera, prediction and smoothing |
 | `ui.js` | HTML overlay: join and floor picker, Break Room, HUD, meetings, tasks, end screen |
 | `input.js` | Keyboard and touch joystick into a movement direction |

@@ -6,9 +6,33 @@ Grinders walk the floor finishing their tasks to hit the quarterly targets. One 
 
 It plays on laptops and phones, 4 to 15 players a floor, and up to three floors (games) at once.
 
-## Playing
+## Play now
 
-Open the game's link, type a name, pick a floor and press Join. The full rules, with pictures, are on the How to play page (`/help.html`, linked from the join screen).
+**https://silent-layoffs-production.up.railway.app**
+
+How to play: [rules with pictures](https://silent-layoffs-production.up.railway.app/help.html) (also linked from the join screen).
+
+### Start a game (host)
+
+1. Open the link on a laptop or phone.
+2. Type your name, enter the **host code**, pick a floor (Floor 1, 2 or 3) and press **Join**. You arrive in the Break Room.
+3. Share the link and the **room code** with your team, and tell them which floor.
+4. While they join, open the settings to choose the number of Quiet Quitters, task counts, vision and timers.
+5. Once at least 4 players are in, press **Start**. Everyone is moved to the Stand-up desk and gets a secret role.
+
+The host can end a game at any time with the End game button (tap twice). The codes are set by whoever runs the server; they are not published here.
+
+### Join a game (player)
+
+1. Open the link, type a name (up to 12 characters) and the **room code**.
+2. Pick the floor your host is on and press **Join**. Choose a colour and look in the Break Room while you wait.
+3. When the round starts, read your role: **Grinder** or **Quiet Quitter**.
+4. Grinders: walk to your tasks (listed top-left) and press Use. Spot something odd? Report an ice block or call a Stand-up, discuss, then vote.
+5. Quiet Quitters: blend in, mute Grinders when no one is watching, sabotage, and use hatches to get away.
+
+Floor full or game already on? Joining mid-round lets you watch until the next round.
+
+## Playing
 
 | Term | Meaning |
 |---|---|
@@ -70,7 +94,25 @@ Run exactly **one** replica. Every game lives in that server's memory, so a seco
 - **Client** (`public/js/`): three.js draws the office. Each player predicts their own movement, and sees the others smoothly interpolated with an adaptive delay that grows on a poor connection.
 - **Shared** (`shared/`): the map, constants and wall collision, used by both sides.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture.
+```mermaid
+flowchart LR
+  subgraph B["Browser, per player"]
+    input["input.js"] --> main["main.js"]
+    main --> render["render.js (three.js)"]
+    main --> ui["ui.js (HUD)"]
+  end
+  subgraph S["Node server, one process"]
+    srv["server.js<br/>rooms, act(), 20 Hz loop"] --> rules["game/<br/>pure rule modules"]
+    srv --> view["view.js<br/>per-player view"]
+  end
+  main -->|"join, pos, actions"| srv
+  srv -->|"state, 20 per second"| main
+  shared[("shared/<br/>map, constants, collision")]
+  B -.-> shared
+  S -.-> shared
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture, including the low-level design: module map, data model, phase diagram and the join, move and tick sequence.
 
 ```
 server.js          HTTP + socket.io server, rooms, the game loop
