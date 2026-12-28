@@ -8,9 +8,9 @@ It plays on laptops and phones, 4 to 15 players a floor, and up to three floors 
 
 ## Play now
 
-**https://silent-layoffs-production.up.railway.app**
+**https://stand-up-suspects.up.railway.app**
 
-How to play: [rules with pictures](https://silent-layoffs-production.up.railway.app/help.html) (also linked from the join screen).
+How to play: [rules with pictures](https://stand-up-suspects.up.railway.app/help.html) (also linked from the join screen).
 
 | Joining as | Code |
 |---|---|
