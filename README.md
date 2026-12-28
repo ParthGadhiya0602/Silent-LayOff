@@ -12,25 +12,34 @@ It plays on laptops and phones, 4 to 15 players a floor, and up to three floors 
 
 How to play: [rules with pictures](https://silent-layoffs-production.up.railway.app/help.html) (also linked from the join screen).
 
+| Joining as | Code |
+|---|---|
+| Host | `boss` |
+| Player | `employee` |
+
 ### Start a game (host)
 
 1. Open the link on a laptop or phone.
-2. Type your name, enter the **host code**, pick a floor (Floor 1, 2 or 3) and press **Join**. You arrive in the Break Room.
-3. Share the link and the **room code** with your team, and tell them which floor.
+2. Type your name, enter the host code **`boss`**, pick a floor (Floor 1, 2 or 3) and press **Join**. You arrive in the Break Room.
+3. Share the link and the player code **`employee`** with your team, and tell them which floor.
 4. While they join, open the settings to choose the number of Quiet Quitters, task counts, vision and timers.
 5. Once at least 4 players are in, press **Start**. Everyone is moved to the Stand-up desk and gets a secret role.
 
-The host can end a game at any time with the End game button (tap twice). The codes are set by whoever runs the server; they are not published here.
+The host can end a game at any time with the End game button (tap twice).
 
 ### Join a game (player)
 
-1. Open the link, type a name (up to 12 characters) and the **room code**.
+1. Open the link, type a name (up to 12 characters) and the player code **`employee`**.
 2. Pick the floor your host is on and press **Join**. Choose a colour and look in the Break Room while you wait.
 3. When the round starts, read your role: **Grinder** or **Quiet Quitter**.
 4. Grinders: walk to your tasks (listed top-left) and press Use. Spot something odd? Report an ice block or call a Stand-up, discuss, then vote.
 5. Quiet Quitters: blend in, mute Grinders when no one is watching, sabotage, and use hatches to get away.
 
 Floor full or game already on? Joining mid-round lets you watch until the next round.
+
+### Feedback
+
+We'd love to hear what you think. Played a round and have a review, an idea or a bug to report? [Open an issue](https://github.com/ParthGadhiya0602/Silent-LayOff/issues) and tell us.
 
 ## Playing
 
