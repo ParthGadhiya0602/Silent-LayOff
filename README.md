@@ -70,7 +70,7 @@ Run exactly **one** replica. Every game lives in that server's memory, so a seco
 - **Client** (`public/js/`): three.js draws the office. Each player predicts their own movement, and sees the others smoothly interpolated with an adaptive delay that grows on a poor connection.
 - **Shared** (`shared/`): the map, constants and wall collision, used by both sides.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture, and `docs/superpowers/` for the design spec, plan and backlog.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture.
 
 ```
 server.js          HTTP + socket.io server, rooms, the game loop
