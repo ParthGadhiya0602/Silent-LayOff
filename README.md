@@ -64,17 +64,18 @@ Needs Node.js 22 or newer.
 
 ```bash
 npm install
-npm start
+npm run dev     # serves public/ as-is: edit a file and reload
+npm start       # builds the minified bundle into dist/, then serves it
 ```
 
 Open http://localhost:3100. Others on the same wifi can join at the address the server prints (for example `http://192.168.1.20:3100`). Set `PORT` to use a different port.
 
 ```bash
 npm test        # rule and map tests (node:test)
-npm run build   # minified browser bundle in dist/
+npm run build   # minified browser bundle in dist/ only, without starting the server
 ```
 
-With `NODE_ENV=production` the server serves `dist/` instead of `public/`, so run `npm run build` first.
+`npm start` is what players should use: it loads about 200 KB instead of 2.5 MB. Use `npm run dev` while changing the code.
 
 ## Configuration
 

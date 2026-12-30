@@ -75,7 +75,7 @@ function checkBuild() {
   if (!stale) return el?.remove();
   if (el) return;
   el = Object.assign(document.createElement('div'), { id: 'stale', className: 'stale' });
-  el.textContent = 'The game server is running old code. Restart it: press Ctrl+C where it runs, then npm start, and reload this page.';
+  el.textContent = 'The game server is running old code. Restart it: press Ctrl+C where it runs, then start it again, and reload this page.';
   document.body.append(el);
 }
 

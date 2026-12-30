@@ -186,7 +186,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const wanted = Number(process.env.PORT) || PORT;
   const { port } = await startServer(wanted).catch((e) => {
     if (e.code !== 'EADDRINUSE') throw e;
-    console.error(`Port ${wanted} is already in use. Run with another port, e.g.  PORT=3100 npm start`);
+    console.error(`Port ${wanted} is already in use. Run with another port, e.g.  PORT=3100 npm run dev`);
     process.exit(1);
   });
   const ips = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);

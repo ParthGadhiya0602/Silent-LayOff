@@ -334,7 +334,7 @@ A small readout at the bottom left shows frame rate and ping (an `rtt` event the
 
 ## Client structure
 
-Locally (`npm start`) there is no build step. Plain ES modules are loaded with an import map, and three.js comes from `node_modules` at `/vendor/three/`, so editing a file and reloading is enough.
+In development (`npm run dev`) there is no build step. Plain ES modules are loaded with an import map, and three.js comes from `node_modules` at `/vendor/three/`, so editing a file and reloading is enough.
 
 In production, the Docker image runs `npm run build` (`scripts/build.js`, esbuild):
 
@@ -403,4 +403,4 @@ Not covered by automated tests: `setPosition`, the production build, static file
 | Map change | `shared/map.js`. `BUILD` changes, so a mismatched client and server show a warning |
 | Balance or timing | `shared/constants.js` |
 | More floors | The `rooms` list in `server.js` |
-| New browser file or import | Nothing extra: esbuild follows the imports. Run `npm run build` and `NODE_ENV=production npm start` to try the production version locally |
+| New browser file or import | Nothing extra: esbuild follows the imports. Run `npm start` to build and try the production version locally |

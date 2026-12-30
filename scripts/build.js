@@ -1,5 +1,5 @@
 // Production build: bundles and minifies the browser code into dist/, which the server serves when
-// NODE_ENV=production. Only the parts of three.js the game uses are kept. Local `npm start` keeps
+// NODE_ENV=production. Only the parts of three.js the game uses are kept. `npm run dev` keeps
 // serving public/ unbundled, so editing a file and reloading still works without a build.
 import { build } from 'esbuild';
 import { cp, rm } from 'node:fs/promises';

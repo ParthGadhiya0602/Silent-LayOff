@@ -9,7 +9,8 @@
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.js",
-    "start": "node server.js"
+    "dev": "node server.js",
+    "start": "npm run build && NODE_ENV=production node server.js"
   },
   "keywords": [],
   "author": "",
